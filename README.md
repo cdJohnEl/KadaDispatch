@@ -1,4 +1,4 @@
-# 🚚 KadaDispatch
+# KadaDispatch
 
 A delivery app for sellers and dispatch riders in Nigeria. Sellers post deliveries, approved drivers accept them, and the recipient follows along from a link and confirms the handover with a code.
 
@@ -37,6 +37,10 @@ The first version let any signed-in user make themselves an admin, edit wallets 
 
 Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, Firebase Authentication, Cloud Firestore, Zod, Vitest.
 
+## Design
+
+The look comes from the checked, woven bags people carry goods in: a blue and red check with white labels stuck on top. Colours, type and wording rules are in [docs/brand.md](docs/brand.md).
+
 ## Run it locally
 
 You need Node.js 20.9 or newer.
@@ -63,11 +67,11 @@ You need Node.js 20.9 or newer.
 
 These are not built, and would be needed first: a payment provider, identity checks for drivers, a privacy policy with data deletion, insurance, sign-up rate limits, and any courier licence that applies.
 
-## 📝 License
+## License
 
 This project is licensed under the MIT License.
 
-## 👨‍💻 Author
+## Author
 
 **cdJohnEl**
 - GitHub: [@cdJohnEl](https://github.com/cdJohnEl)

@@ -65,10 +65,10 @@ export function CompleteDelivery({ delivery, onClose }: { delivery: Delivery; on
       <CardContent>
         <form onSubmit={submit} className="space-y-5">
           {amountDue > 0 && (
-            <label className="flex items-start gap-3 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-900">
+            <label className="flex items-start gap-3 cursor-pointer rounded-md bg-cash-soft p-4 font-semibold">
               <input
                 type="checkbox"
-                className="mt-1"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
                 checked={cashConfirmed}
                 onChange={(e) => setCashConfirmed(e.target.checked)}
                 required
@@ -86,6 +86,7 @@ export function CompleteDelivery({ delivery, onClose }: { delivery: Delivery; on
               pattern="\d{6}"
               maxLength={6}
               placeholder="6 digits"
+              className="display h-16 text-center text-3xl tracking-[0.2em] placeholder:text-lg placeholder:font-normal placeholder:tracking-normal"
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               required
@@ -110,7 +111,7 @@ export function CompleteDelivery({ delivery, onClose }: { delivery: Delivery; on
               </div>
               <SignatureCanvas
                 ref={signature}
-                canvasProps={{ className: 'h-40 w-full rounded border bg-white' }}
+                canvasProps={{ className: 'h-40 w-full rounded-md border border-input bg-background' }}
               />
             </div>
           )}

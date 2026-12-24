@@ -4,15 +4,17 @@ import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageTitle } from '@/components/delivery/AppShell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { createBulkDeliveries } from '@/lib/api';
 import { errorMessage, naira } from '@/lib/format';
 import { quote } from '@/lib/pricing';
 import { deliverySchema, MAX_BULK, type DeliveryInput } from '@/lib/schemas';
-import { Upload, Download, FileText } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
+
+const count = (n: number) => `${n} ${n === 1 ? 'delivery' : 'deliveries'}`;
 
 export function BulkUpload() {
   const [loading, setLoading] = useState(false);
@@ -94,7 +96,7 @@ export function BulkUpload() {
     setLoading(true);
     try {
       const { ids } = await createBulkDeliveries(preview);
-      toast.success(`Successfully created ${ids.length} delivery requests!`);
+      toast.success(`Posted ${count(ids.length)}`);
       setPreview([]);
       if (inputRef.current) inputRef.current.value = '';
     } catch (error) {
@@ -115,30 +117,22 @@ export function BulkUpload() {
     }).fee;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Upload className="h-5 w-5" />
-          Bulk Upload Deliveries
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <Alert>
-          <FileText className="h-4 w-4" />
-          <AlertDescription>
-            Upload a CSV file with multiple delivery requests. Download the template to see the required format.
-          </AlertDescription>
-        </Alert>
-
-        <div className="flex gap-4">
+    <>
+      <PageTitle>Upload many at once</PageTitle>
+      <div className="space-y-8 rounded-lg border bg-background p-4 sm:p-8">
+        <div className="space-y-4">
+          <p className="max-w-prose">
+            Fill in the template with one delivery per row, then upload it here. You can check every row
+            before anything is posted.
+          </p>
           <Button variant="outline" onClick={downloadTemplate}>
             <Download className="h-4 w-4 mr-2" />
-            Download Template
+            Download template
           </Button>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="csv-file">Upload CSV File</Label>
+          <Label htmlFor="csv-file">Your CSV file</Label>
           <Input
             id="csv-file"
             type="file"
@@ -164,28 +158,28 @@ export function BulkUpload() {
 
         {preview.length > 0 && (
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Preview ({preview.length} deliveries)</h3>
-            <div className="max-h-60 overflow-y-auto border rounded-lg">
-              <table className="w-full text-sm">
-                <thead className="bg-muted">
+            <h3 className="text-xl font-bold">Check before you post ({preview.length})</h3>
+            <div className="max-h-80 overflow-auto rounded-md border">
+              <table className="w-full whitespace-nowrap text-sm">
+                <thead className="bg-secondary">
                   <tr>
-                    <th className="p-2 text-left">Item</th>
-                    <th className="p-2 text-left">From</th>
-                    <th className="p-2 text-left">To</th>
-                    <th className="p-2 text-left">Recipient</th>
-                    <th className="p-2 text-left">Weight</th>
-                    <th className="p-2 text-left">Fee</th>
+                    <th className="px-3 py-2.5 text-left">Item</th>
+                    <th className="px-3 py-2.5 text-left">From</th>
+                    <th className="px-3 py-2.5 text-left">To</th>
+                    <th className="px-3 py-2.5 text-left">Recipient</th>
+                    <th className="px-3 py-2.5 text-left">Weight</th>
+                    <th className="px-3 py-2.5 text-left">Fee</th>
                   </tr>
                 </thead>
                 <tbody>
                   {preview.slice(0, 10).map((delivery, index) => (
                     <tr key={index} className="border-t">
-                      <td className="p-2">{delivery.itemName}</td>
-                      <td className="p-2">{delivery.pickupArea}, {delivery.pickupState}</td>
-                      <td className="p-2">{delivery.dropoffArea}, {delivery.dropoffState}</td>
-                      <td className="p-2">{delivery.recipientName}</td>
-                      <td className="p-2">{delivery.itemWeight}kg</td>
-                      <td className="p-2">{naira(feeOf(delivery))}</td>
+                      <td className="px-3 py-2.5">{delivery.itemName}</td>
+                      <td className="px-3 py-2.5">{delivery.pickupArea}, {delivery.pickupState}</td>
+                      <td className="px-3 py-2.5">{delivery.dropoffArea}, {delivery.dropoffState}</td>
+                      <td className="px-3 py-2.5">{delivery.recipientName}</td>
+                      <td className="px-3 py-2.5">{delivery.itemWeight}kg</td>
+                      <td className="px-3 py-2.5">{naira(feeOf(delivery))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -198,11 +192,11 @@ export function BulkUpload() {
             </div>
 
             <Button onClick={handleUpload} disabled={loading} className="w-full">
-              {loading ? 'Creating Deliveries...' : `Create ${preview.length} Deliveries`}
+              {loading ? 'Posting...' : `Post ${count(preview.length)}`}
             </Button>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </>
   );
 }

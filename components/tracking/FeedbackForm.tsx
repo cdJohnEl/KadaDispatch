@@ -31,7 +31,7 @@ export function FeedbackForm({ token }: FeedbackFormProps) {
       await sendFeedback(token, { rating, comment });
       
       setSubmitted(true);
-      toast.success('Thank you for your feedback!');
+      toast.success('Feedback sent');
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -42,12 +42,12 @@ export function FeedbackForm({ token }: FeedbackFormProps) {
   if (submitted) {
     return (
       <Card>
-        <CardContent className="p-6 text-center">
-          <div className="text-green-600 mb-2">
+        <CardContent className="!p-6 text-center">
+          <div className="mb-2 text-success">
             <Star className="h-8 w-8 mx-auto fill-current" />
           </div>
-          <h3 className="text-lg font-semibold mb-2">Thank You!</h3>
-          <p className="text-muted-foreground">Your feedback has been submitted.</p>
+          <h3 className="text-lg font-semibold mb-2">Thank you</h3>
+          <p className="text-muted-foreground">The seller can see your rating.</p>
         </CardContent>
       </Card>
     );
@@ -56,44 +56,43 @@ export function FeedbackForm({ token }: FeedbackFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Rate Your Delivery Experience</CardTitle>
+        <CardTitle>How did the delivery go?</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-2">Rating</label>
-            <div className="flex gap-1">
+            <label className="block text-sm font-semibold mb-2">Rating</label>
+            <div className="-ml-2 flex">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
                   aria-label={`${star} out of 5`}
                   type="button"
                   onClick={() => setRating(star)}
-                  className={`p-1 rounded ${
-                    star <= rating ? 'text-yellow-400' : 'text-gray-300'
+                  className={`rounded p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    star <= rating ? 'text-cash' : 'text-border'
                   }`}
                 >
-                  <Star className="h-6 w-6 fill-current" />
+                  <Star className="h-8 w-8 fill-current" />
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label htmlFor="comment" className="block text-sm font-medium mb-2">
-              Comments (Optional)
+            <label htmlFor="comment" className="block text-sm font-semibold mb-2">
+              Anything to add? (optional)
             </label>
             <Textarea
               id="comment"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Tell us about your delivery experience..."
               rows={3}
             />
           </div>
 
           <Button type="submit" disabled={loading || rating === 0} className="w-full">
-            {loading ? 'Submitting...' : 'Submit Feedback'}
+            {loading ? 'Sending...' : 'Send feedback'}
           </Button>
         </form>
       </CardContent>

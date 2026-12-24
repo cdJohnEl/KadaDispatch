@@ -2,81 +2,118 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
-}
-
+/* Brand notes live in docs/brand.md. */
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --foreground: 233 67% 16%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 233 67% 16%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --popover-foreground: 233 67% 16%;
+    --primary: 231 70% 42%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 227 64% 95%;
+    --secondary-foreground: 233 67% 16%;
+    --muted: 227 64% 97%;
+    --muted-foreground: 230 24% 38%;
+    --accent: 228 75% 93%;
+    --accent-foreground: 233 67% 16%;
+    --destructive: 352 74% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 228 48% 87%;
+    --input: 230 28% 58%;
+    --ring: 231 70% 42%;
+
+    --brand-red: 354 80% 51%;
+    --success: 154 80% 25%;
+    --success-soft: 150 48% 90%;
+    --cash: 43 96% 56%;
+    --cash-soft: 46 100% 85%;
+    --problem-soft: 352 85% 95%;
+
+    --chart-1: 231 70% 42%;
+    --chart-2: 354 80% 51%;
+    --chart-3: 43 96% 56%;
+    --chart-4: 154 80% 25%;
+    --chart-5: 233 67% 16%;
     --radius: 0.5rem;
   }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: hsl(var(--cash));
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  /* Archivo has a width axis. Wide is the brand's voice; use it for headings and codes only. */
+  .display {
+    font-stretch: 125%;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
+  }
+
+  /* The check of a woven market bag: bands of blue and red that darken where they cross. */
+  .weave {
+    --blue: hsl(231 70% 42% / 0.9);
+    --red: hsl(354 80% 51% / 0.9);
+    --bands: var(--blue) 0 34px, transparent 34px 46px, var(--red) 46px 58px, transparent 58px 70px,
+      var(--blue) 70px 78px, transparent 78px 132px;
+    --thread: hsl(233 67% 16% / 0.07) 0 1px, transparent 1px 4px;
+    background-color: #fff;
+    background-image: repeating-linear-gradient(90deg, var(--thread)),
+      repeating-linear-gradient(0deg, var(--thread)), repeating-linear-gradient(90deg, var(--bands)),
+      repeating-linear-gradient(0deg, var(--bands));
+    background-blend-mode: multiply;
+  }
+
+  .weave-strip {
+    --bands: hsl(231 70% 42%) 0 34px, #fff 34px 46px, hsl(354 80% 51%) 46px 58px, #fff 58px 70px,
+      hsl(231 70% 42%) 70px 78px, #fff 78px 132px;
+    background-image: repeating-linear-gradient(90deg, var(--bands));
+    height: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes stick {
+    from {
+      opacity: 0;
+      transform: scale(1.05) rotate(-1.5deg);
+    }
+  }
+
+  .stick {
+    animation: stick 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

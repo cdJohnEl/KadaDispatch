@@ -24,12 +24,12 @@ export const STATUS_LABELS: Record<DeliveryState, string> = {
 };
 
 export const STATUS_COLORS: Record<DeliveryState, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  assigned: 'bg-blue-100 text-blue-800',
-  picked_up: 'bg-purple-100 text-purple-800',
-  in_transit: 'bg-orange-100 text-orange-800',
-  delivered: 'bg-green-100 text-green-800',
-  cancelled: 'bg-gray-100 text-gray-800',
-  failed: 'bg-red-100 text-red-800',
-  returned: 'bg-gray-100 text-gray-800',
+  pending: 'border-transparent bg-cash-soft text-foreground',
+  assigned: 'border-transparent bg-accent text-primary',
+  picked_up: 'border-transparent bg-accent text-primary',
+  in_transit: 'border-transparent bg-primary text-primary-foreground',
+  delivered: 'border-transparent bg-success-soft text-success',
+  cancelled: 'border-border bg-background text-muted-foreground',
+  failed: 'border-transparent bg-problem text-destructive',
+  returned: 'border-border bg-background text-muted-foreground',
 };

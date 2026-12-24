@@ -28,16 +28,16 @@ export function DemoLogin() {
   };
 
   return (
-    <div className="rounded-lg border bg-white p-4 space-y-3">
-      <p className="text-sm text-muted-foreground">
-        Just looking? Try a shared demo account. Open the seller and the driver in two different
+    <div className="space-y-4 rounded-lg bg-secondary p-5">
+      <p>
+        <strong>Just looking?</strong> Use a shared demo account. Open the seller and the driver in two different
         browsers to see both sides of a delivery.
       </p>
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" disabled={loading} onClick={() => enter('seller')}>
+        <Button disabled={loading} onClick={() => enter('seller')}>
           Demo seller
         </Button>
-        <Button variant="outline" disabled={loading} onClick={() => enter('driver')}>
+        <Button disabled={loading} onClick={() => enter('driver')}>
           Demo driver
         </Button>
       </div>

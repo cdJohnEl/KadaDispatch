@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Check, Clock, MapPin, Phone } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Check, MapPin, Phone } from 'lucide-react';
+import { LabelPage } from '@/components/brand/LabelPage';
+import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { fetchTracking } from '@/lib/api';
 import { errorMessage, naira, STATUS_LABELS, telUrl } from '@/lib/format';
@@ -42,17 +42,10 @@ export function TrackingPage({ token }: { token: string }) {
   if (!tracking) {
     if (!error) return <LoadingSpinner />;
     return (
-      <div className="container mx-auto px-4 py-8 max-w-2xl">
-        <Card>
-          <CardContent className="p-8 text-center space-y-4">
-            <h1 className="text-2xl font-bold">We could not open this delivery</h1>
-            <p className="text-muted-foreground">
-              {error}. Check the link with the seller who sent it to you.
-            </p>
-            <Button onClick={load}>Try again</Button>
-          </CardContent>
-        </Card>
-      </div>
+      <LabelPage title="We could not open this delivery">
+        <p>{error}. Check the link with the seller who sent it to you.</p>
+        <Button onClick={load}>Try again</Button>
+      </LabelPage>
     );
   }
 
@@ -61,66 +54,101 @@ export function TrackingPage({ token }: { token: string }) {
   const finished = status === 'delivered' || currentStep === -1;
 
   return (
-    <main className="container mx-auto px-4 py-8 max-w-2xl space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between gap-2">
-            <h1>Track Your Delivery</h1>
-            <Badge variant="outline">#{tracking.reference}</Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <p className="text-xl font-semibold">{STATUS_LABELS[status]}</p>
-          <p className="text-muted-foreground">
-            {tracking.from} to {tracking.to}
+    <div className="min-h-[100dvh] bg-secondary">
+      <header className="bg-background">
+        <div aria-hidden="true" className="weave-strip" />
+        <div className="mx-auto flex h-16 max-w-xl items-center justify-between px-4">
+          <Logo />
+          <span className="text-sm text-muted-foreground">#{tracking.reference}</span>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-xl space-y-4 px-4 pb-16 pt-8">
+        <div className="pb-4">
+          <h1 className="display text-4xl sm:text-5xl">{STATUS_LABELS[status]}</h1>
+          <p className="mt-3 text-lg text-muted-foreground">
+            Your parcel from {tracking.from} to {tracking.to}
           </p>
-          {error && <p className="text-sm text-red-700">Could not refresh. Showing the last update.</p>}
-        </CardContent>
-      </Card>
+          {error && (
+            <p className="mt-2 text-sm text-destructive">Could not refresh. Showing the last update.</p>
+          )}
+        </div>
 
-      {code && (
-        <Card className="border-green-300 bg-green-50">
-          <CardContent className="p-6 text-center space-y-1">
-            <p className="font-medium">Your delivery code</p>
-            <p className="font-mono text-4xl font-bold tracking-widest">{code}</p>
-            <p className="text-sm text-muted-foreground">
-              Give this to the driver only when you have the parcel in your hands.
-            </p>
-          </CardContent>
-        </Card>
-      )}
+        {code && (
+          <section className="rounded-lg bg-primary p-6 text-primary-foreground">
+            <h2 className="font-semibold">Your delivery code</h2>
+            <p className="display mt-3 text-[clamp(2.75rem,14vw,4.5rem)] tracking-[0.06em]">{code}</p>
+            <p className="mt-3">Give this to the driver only when you have the parcel in your hands.</p>
+          </section>
+        )}
 
-      {!finished && tracking.amountDue > 0 && (
-        <Card className="border-yellow-200 bg-yellow-50">
-          <CardContent className="p-4 text-yellow-900">
-            <p className="font-medium">Have {naira(tracking.amountDue)} in cash ready for the driver.</p>
-            <p className="text-sm">This is everything you need to pay at the door.</p>
-          </CardContent>
-        </Card>
-      )}
+        {!finished && tracking.amountDue > 0 && (
+          <section className="rounded-lg bg-cash-soft p-6">
+            <h2 className="text-lg font-bold">Have {naira(tracking.amountDue)} in cash ready for the driver</h2>
+            <p className="mt-1">This is everything you need to pay at the door.</p>
+          </section>
+        )}
 
-      {currentStep >= 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Progress</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ol className="space-y-4">
+        {driver && (
+          <section className="rounded-lg border bg-background p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm text-muted-foreground">Your driver</h2>
+                <p className="text-lg font-bold">{driver.name}</p>
+              </div>
+              <Button asChild variant="outline">
+                <a href={telUrl(driver.phone)}>
+                  <Phone className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Call driver
+                </a>
+              </Button>
+            </div>
+            {location && (
+              <a
+                className="mt-4 flex min-h-[2.75rem] items-center gap-2 font-semibold text-primary underline underline-offset-4"
+                href={`https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lng}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MapPin className="h-5 w-5 shrink-0" aria-hidden="true" />
+                Last seen {formatDistanceToNow(new Date(location.at))} ago. Open map
+              </a>
+            )}
+          </section>
+        )}
+
+        {currentStep >= 0 && (
+          <section className="rounded-lg border bg-background p-6">
+            <h2 className="text-lg font-bold">Progress</h2>
+            <ol className="mt-5">
               {STEPS.map((step, index) => {
                 const done = index <= currentStep;
                 // A delivery can be given back and accepted again, so show the latest time.
                 const entry = done ? history.findLast((item) => item.status === step) : undefined;
                 return (
-                  <li key={step} className="flex items-center gap-4">
-                    <div
-                      className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
-                        done ? 'bg-primary border-primary text-primary-foreground' : 'border-muted'
+                  <li
+                    key={step}
+                    aria-current={index === currentStep ? 'step' : undefined}
+                    className="relative flex min-h-[4rem] gap-4 last:min-h-0"
+                  >
+                    {index < STEPS.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-3 top-0 h-full w-1.5 ${index < currentStep ? 'bg-primary' : 'bg-accent'}`}
+                      />
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className={`relative flex h-[1.875rem] w-[1.875rem] shrink-0 items-center justify-center rounded ${
+                        done ? 'bg-primary text-primary-foreground' : 'bg-accent'
                       }`}
                     >
-                      {done ? <Check className="h-5 w-5" /> : <Clock className="h-5 w-5 text-muted-foreground" />}
-                    </div>
-                    <div>
-                      <p className={index === currentStep ? 'font-semibold' : ''}>{STATUS_LABELS[step]}</p>
+                      {done && <Check className="h-4 w-4" />}
+                    </span>
+                    <div className="pt-0.5">
+                      <p className={index === currentStep ? 'font-bold' : done ? '' : 'text-muted-foreground'}>
+                        {STATUS_LABELS[step]}
+                      </p>
                       {entry && (
                         <p className="text-sm text-muted-foreground">
                           {formatDistanceToNow(new Date(entry.at))} ago
@@ -131,41 +159,11 @@ export function TrackingPage({ token }: { token: string }) {
                 );
               })}
             </ol>
-          </CardContent>
-        </Card>
-      )}
+          </section>
+        )}
 
-      {driver && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Driver</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="font-medium">{driver.name}</p>
-              <Button asChild variant="outline" size="sm">
-                <a href={telUrl(driver.phone)}>
-                  <Phone className="h-4 w-4 mr-2" />
-                  Call Driver
-                </a>
-              </Button>
-            </div>
-            {location && (
-              <a
-                className="flex items-center gap-2 text-sm text-primary underline"
-                href={`https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lng}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MapPin className="h-4 w-4" />
-                Last seen {formatDistanceToNow(new Date(location.at))} ago. Open map
-              </a>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {tracking.canRate && <FeedbackForm token={token} />}
-    </main>
+        {tracking.canRate && <FeedbackForm token={token} />}
+      </main>
+    </div>
   );
 }

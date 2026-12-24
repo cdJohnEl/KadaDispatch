@@ -1,37 +1,35 @@
-import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, setPersistence, browserLocalPersistence, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import { getApps, initializeApp } from 'firebase/app';
+import { browserLocalPersistence, connectAuthEmulator, getAuth, setPersistence } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
-const firebaseConfig = {
-  // Add your Firebase config here
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID
-};
+/** False when the site was built without Firebase settings, so pages can say so instead of crashing. */
+export const isConfigured = Boolean(
+  process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
+);
 
-// Initialize Firebase only if it hasn't been initialized already
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+const firstRun = getApps().length === 0;
 
-// Initialize Auth
+const app = firstRun
+  ? initializeApp({
+      apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'not-configured',
+      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'not-configured',
+      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+    })
+  : getApps()[0];
+
 export const auth = getAuth(app);
 
-// Initialize Firestore WITHOUT persistence to avoid cache corruption
-// This fixes "BloomFilter error" and "Failed to obtain primary lease" issues
-// Trade-off: No offline support, but more reliable real-time updates
+// No offline cache: it caused "BloomFilter" and "primary lease" errors.
 export const db = getFirestore(app);
 
-// Initialize Storage
-export const storage = getStorage(app);
+if (firstRun && process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
-// Set authentication persistence to local storage (only in browser)
 if (typeof window !== 'undefined') {
   setPersistence(auth, browserLocalPersistence).catch((error) => {
     console.error('Error setting auth persistence:', error);
   });
 }
-
-export default app;

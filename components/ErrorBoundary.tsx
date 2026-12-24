@@ -40,7 +40,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 Something went wrong
               </h2>
               <p className="text-gray-600 mb-6">
-                We're experiencing a temporary issue. Please refresh the page or try again later.
+                We&apos;re experiencing a temporary issue. Please refresh the page or try again later.
               </p>
               <button
                 onClick={() => window.location.reload()}

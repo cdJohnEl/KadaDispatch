@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase/firestore';
+import type { Timestamp } from 'firebase/firestore';
 
 export type UserRole = 'seller' | 'driver' | 'admin';
 
@@ -9,132 +9,154 @@ export interface User {
   email: string;
   phone: string;
   vehicleInfo?: string;
-  rating?: number;
   online?: boolean;
   verified?: boolean;
-  preferredZones?: string[];
-  favoriteDrivers?: string[];
   createdAt: Timestamp;
 }
 
+export type DeliveryState =
+  | 'pending'
+  | 'assigned'
+  | 'picked_up'
+  | 'in_transit'
+  | 'delivered'
+  | 'cancelled'
+  | 'failed'
+  | 'returned';
+
+export type ItemSize = 'small' | 'medium' | 'large';
+
 export interface ItemDetails {
   name: string;
-  size: string;
+  size: ItemSize;
   weight: number;
   fragile: boolean;
 }
 
-export interface DeliveryStatus {
-  status: 'pending' | 'assigned' | 'picked_up' | 'in_transit' | 'delivered';
-  location?: { lat: number; lng: number };
+export interface Place {
+  address: string;
+  area: string;
+  state: string;
+}
+
+export interface TrackingEntry {
+  status: DeliveryState;
   timestamp: Timestamp;
+  note?: string;
 }
 
-export interface Delivery {
-  id: string;
-  sellerId: string;
-  driverId?: string;
-  sellerName: string;
-  driverName?: string;
-  driverPhone?: string;
-  pickupAddress: string;
-  dropoffAddress: string;
-  itemDetails: ItemDetails;
-  paymentType: 'prepaid' | 'cod';
-  fee: number;
-  status: 'pending' | 'assigned' | 'picked_up' | 'in_transit' | 'delivered';
-  currentLocation?: { lat: number; lng: number };
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-  trackingHistory: DeliveryStatus[];
-  feedback?: DeliveryFeedback;
-  proofOfDelivery?: ProofOfDelivery;
+export interface Location {
+  lat: number;
+  lng: number;
 }
 
-export interface TrackingUpdate {
-  id: string;
-  deliveryId: string;
-  status: string;
-  location: { lat: number; lng: number };
-  timestamp: Timestamp;
-  notes?: string;
+/** Cash the driver takes at the door on the seller's behalf. */
+export interface CashRecord {
+  /** Price of the goods, owed to the seller. */
+  goodsAmount: number;
+  /** Goods plus the fee, when the recipient pays the fee. */
+  amountDue: number;
+  amountCollected?: number;
+  collectedAt?: Timestamp;
+  /** Driver says the goods money has been handed over. */
+  remittedAt?: Timestamp;
+  /** Seller confirms it arrived. */
+  confirmedAt?: Timestamp;
 }
 
-export interface Wallet {
-  userId: string;
-  balance: number;
-  transactions: WalletTransaction[];
-}
-
-export interface WalletTransaction {
-  id: string;
-  type: 'deposit' | 'withdrawal' | 'cod_settlement' | 'earning';
-  amount: number;
-  description: string;
-  timestamp: Timestamp;
-  deliveryId?: string;
-}
-
-export interface DriverKYC {
-  driverId: string;
-  idCardUrl: string;
-  licenseUrl: string;
-  photoUrl: string;
-  verified: boolean;
-  submittedAt: Timestamp;
-  verifiedAt?: Timestamp;
-  verifiedBy?: string;
+export interface Dispute {
+  open: boolean;
+  reason: string;
+  openedBy: 'seller' | 'driver';
+  openedAt: Timestamp;
+  resolution?: string;
+  resolvedAt?: Timestamp;
 }
 
 export interface DeliveryFeedback {
   rating: number;
   comment: string;
-  givenBy: 'customer' | 'seller';
   timestamp: Timestamp;
 }
 
-export interface ProofOfDelivery {
-  type: 'signature' | 'photo';
-  url: string;
-  timestamp: Timestamp;
-  uploadedBy: string;
-}
+export type FeePayer = 'seller' | 'recipient';
 
-export interface ChatMessage {
+export interface Delivery {
   id: string;
-  senderId: string;
-  senderName: string;
-  senderRole: UserRole;
-  message: string;
-  imageUrl?: string;
-  timestamp: Timestamp;
+  sellerId: string;
+  sellerName: string;
+  sellerPhone: string;
+  driverId?: string;
+  driverName?: string;
+  driverPhone?: string;
+  recipientName: string;
+  recipientPhone: string;
+  pickup: Place;
+  dropoff: Place;
+  itemDetails: ItemDetails;
+  fee: number;
+  feePaidBy: FeePayer;
+  cash: CashRecord;
+  status: DeliveryState;
+  currentLocation?: Location;
+  locationUpdatedAt?: Timestamp;
+  trackingHistory: TrackingEntry[];
+  dispute?: Dispute;
+  feedback?: DeliveryFeedback;
+  hasProof?: boolean;
+  deliveredAt?: Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
-export interface BulkDelivery {
-  pickupAddress: string;
-  dropoffAddress: string;
-  itemName: string;
-  itemSize: string;
-  itemWeight: number;
-  fragile: boolean;
-  paymentType: 'prepaid' | 'cod';
+/** What verified drivers see before accepting. */
+export interface Job {
+  id: string;
+  sellerName: string;
+  pickup: Omit<Place, 'address'>;
+  dropoff: Omit<Place, 'address'>;
+  itemDetails: ItemDetails;
+  fee: number;
+  feePaidBy: FeePayer;
+  goodsAmount: number;
+  createdAt: Timestamp;
+}
+
+export interface DeliverySecret {
+  sellerId: string;
+  trackingToken: string;
+  code: string;
+}
+
+export interface PublicTracking {
+  reference: string;
+  status: DeliveryState;
+  history: { status: DeliveryState; at: string }[];
+  from: string;
+  to: string;
+  driver: { name: string; phone: string } | null;
+  location: (Location & { at: string }) | null;
+  amountDue: number;
+  /** Shown once the parcel is with the driver, for the recipient to read out. */
+  code: string | null;
+  canRate: boolean;
 }
 
 export interface Analytics {
   totalDeliveries: number;
-  totalSpent: number;
-  codDeliveries: number;
-  prepaidDeliveries: number;
+  totalFees: number;
   completedDeliveries: number;
-  pendingDeliveries: number;
+  activeDeliveries: number;
+  unsuccessfulDeliveries: number;
   averageRating: number;
+  cashOwed: number;
 }
 
 export interface DriverEarnings {
   daily: number;
   weekly: number;
   monthly: number;
-  codEarnings: number;
-  prepaidEarnings: number;
-  totalEarnings: number;
+  total: number;
+  fromSellers: number;
+  fromRecipients: number;
 }

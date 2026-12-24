@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { FirebaseError } from 'firebase/app';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -25,13 +26,18 @@ export function LoginForm() {
       const { user } = await signInWithEmailAndPassword(auth, email, password);
       const userDoc = await getDoc(doc(db, 'users', user.uid));
 
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        toast.success('Welcome back!');
-        router.push(userData.role === 'seller' ? '/seller' : '/driver');
+      if (!userDoc.exists()) {
+        toast.info('Please finish setting up your account');
+        router.push('/auth/signup');
+        return;
       }
-    } catch (error: any) {
-      toast.error('Invalid email or password');
+      toast.success('Welcome back!');
+      router.push(`/${userDoc.data().role}`);
+    } catch (error) {
+      const wrongDetails =
+        error instanceof FirebaseError &&
+        ['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password'].includes(error.code);
+      toast.error(wrongDetails ? 'Invalid email or password' : 'Could not sign in. Please try again.');
     } finally {
       setLoading(false);
     }

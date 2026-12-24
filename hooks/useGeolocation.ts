@@ -1,105 +1,42 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-
-interface GeolocationPosition {
-    lat: number;
-    lng: number;
-}
+import { useEffect, useRef, useState } from 'react';
+import type { Location } from '@/lib/types';
 
 interface UseGeolocationOptions {
-    enabled: boolean;
-    onLocationUpdate?: (position: GeolocationPosition) => void;
-    updateInterval?: number; // in milliseconds
+  enabled: boolean;
+  onUpdate: (position: Location) => void;
+  /** Least time between two onUpdate calls, in milliseconds. */
+  interval?: number;
 }
 
-/**
- * Hook to track user's geolocation in real-time
- * Only tracks when enabled (e.g., during active deliveries)
- */
-export function useGeolocation({
-    enabled,
-    onLocationUpdate,
-    updateInterval = 30000 // Default: update every 30 seconds
-}: UseGeolocationOptions) {
-    const [location, setLocation] = useState<GeolocationPosition | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const [loading, setLoading] = useState(false);
+/** Follows the user's position while enabled, reporting it at most once per interval. */
+export function useGeolocation({ enabled, onUpdate, interval = 30000 }: UseGeolocationOptions) {
+  const [error, setError] = useState<string | null>(null);
+  const lastSent = useRef(0);
+  const callback = useRef(onUpdate);
 
-    useEffect(() => {
-        if (!enabled) {
-            setLocation(null);
-            setError(null);
-            return;
-        }
+  useEffect(() => {
+    callback.current = onUpdate;
+  }, [onUpdate]);
 
-        // Check if geolocation is supported
-        if (!navigator.geolocation) {
-            setError('Geolocation is not supported by your browser');
-            return;
-        }
+  useEffect(() => {
+    if (!enabled || !navigator.geolocation) return;
 
-        setLoading(true);
+    // watchPosition can fire every second, and its maximumAge option only
+    // controls caching, so the rate has to be limited here.
+    const watchId = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        setError(null);
+        if (Date.now() - lastSent.current < interval) return;
+        lastSent.current = Date.now();
+        callback.current({ lat: coords.latitude, lng: coords.longitude });
+      },
+      (err) => setError(err.message),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: interval }
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [enabled, interval]);
 
-        // Get initial position
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                const newLocation = {
-                    lat: position.coords.latitude,
-                    lng: position.coords.longitude
-                };
-                setLocation(newLocation);
-                setLoading(false);
-                setError(null);
-
-                if (onLocationUpdate) {
-                    onLocationUpdate(newLocation);
-                }
-            },
-            (err) => {
-                setError(err.message);
-                setLoading(false);
-            },
-            {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: 0
-            }
-        );
-
-        // Watch position for continuous updates
-        const watchId = navigator.geolocation.watchPosition(
-            (position) => {
-                const newLocation = {
-                    lat: position.coords.latitude,
-                    lng: position.coords.longitude
-                };
-                setLocation(newLocation);
-                setError(null);
-
-                if (onLocationUpdate) {
-                    onLocationUpdate(newLocation);
-                }
-            },
-            (err) => {
-                setError(err.message);
-            },
-            {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: updateInterval
-            }
-        );
-
-        // Cleanup
-        return () => {
-            navigator.geolocation.clearWatch(watchId);
-        };
-    }, [enabled, onLocationUpdate, updateInterval]);
-
-    return {
-        location,
-        error,
-        loading
-    };
+  return { error: enabled ? error : null };
 }

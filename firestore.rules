@@ -1,34 +1,58 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Users collection
+
+    // Clients can only read their own data. Every write that matters goes
+    // through the API routes in app/api, which use the Admin SDK and bypass
+    // these rules. Anything not matched here is denied.
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return signedIn() && profile().role == 'admin';
+    }
+
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      // Role and verification are never client-writable.
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online'])
+        && request.resource.data.online is bool;
     }
-    
-    // Deliveries collection
+
     match /deliveries/{deliveryId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if request.auth != null;
-      
-      // Chat subcollection
-      match /chat/{messageId} {
-        allow read, write: if request.auth != null;
-      }
+      allow read: if signedIn()
+        && (resource.data.sellerId == request.auth.uid
+          || resource.data.driverId == request.auth.uid
+          || isAdmin());
     }
-    
-    // Wallets collection
-    match /wallets/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+    // Tracking link and delivery code. The driver must not see these.
+    match /deliverySecrets/{deliveryId} {
+      allow read: if signedIn()
+        && (resource.data.sellerId == request.auth.uid || isAdmin());
     }
-    
-    // Driver KYC collection
-    match /driverKYC/{driverId} {
-      allow read, write: if request.auth != null && request.auth.uid == driverId;
+
+    // Signature or photo, kept out of the delivery so lists stay small.
+    match /proofs/{deliveryId} {
+      allow read: if signedIn()
+        && (resource.data.sellerId == request.auth.uid
+          || resource.data.driverId == request.auth.uid
+          || isAdmin());
+    }
+
+    // Job board: open jobs without street addresses or phone numbers.
+    match /jobs/{deliveryId} {
+      allow read: if signedIn()
+        && profile().role == 'driver'
+        && profile().verified == true;
     }
   }
 }

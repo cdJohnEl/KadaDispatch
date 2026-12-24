@@ -1,17 +1,36 @@
 'use client';
 
 import { useState } from 'react';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { setDoc, doc } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+import { FirebaseError } from 'firebase/app';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { createProfile } from '@/lib/api';
+import { auth } from '@/lib/firebase';
+import { errorMessage } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { UserRole } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+
+const signupErrors: Record<string, string> = {
+  'auth/email-already-in-use': 'That email already has an account. Please sign in.',
+  'auth/invalid-email': 'Please enter a valid email address.',
+  'auth/weak-password': 'Please use a password of at least 6 characters.'
+};
+
+/** Reuses the login if an earlier attempt created it but stopped before the profile was saved. */
+async function createAccount(email: string, password: string) {
+  try {
+    await createUserWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    if (!(error instanceof FirebaseError) || error.code !== 'auth/email-already-in-use') throw error;
+    await signInWithEmailAndPassword(auth, email, password).catch(() => {
+      throw error;
+    });
+  }
+}
 
 export function SignupForm() {
   const [loading, setLoading] = useState(false);
@@ -20,7 +39,7 @@ export function SignupForm() {
     email: '',
     password: '',
     phone: '',
-    role: 'seller' as UserRole,
+    role: 'seller' as 'seller' | 'driver',
     vehicleInfo: ''
   });
   const router = useRouter();
@@ -30,24 +49,20 @@ export function SignupForm() {
     setLoading(true);
 
     try {
-      const { user } = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
-      
-      await updateProfile(user, { displayName: formData.name });
-
-      await setDoc(doc(db, 'users', user.uid), {
-        uid: user.uid,
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
+      await createAccount(formData.email, formData.password);
+      const { role } = await createProfile({
         role: formData.role,
-        ...(formData.role === 'driver' && { vehicleInfo: formData.vehicleInfo, online: false }),
-        createdAt: new Date()
+        name: formData.name,
+        phone: formData.phone,
+        ...(formData.role === 'driver' && { vehicleInfo: formData.vehicleInfo })
       });
 
       toast.success('Account created successfully!');
-      router.push(formData.role === 'seller' ? '/seller' : '/driver');
-    } catch (error: any) {
-      toast.error(error.message);
+      router.push(`/${role}`);
+    } catch (error) {
+      toast.error(
+        error instanceof FirebaseError ? signupErrors[error.code] ?? 'Could not create your account.' : errorMessage(error)
+      );
     } finally {
       setLoading(false);
     }
@@ -107,7 +122,7 @@ export function SignupForm() {
             <Label>I am a:</Label>
             <RadioGroup 
               value={formData.role} 
-              onValueChange={(value: UserRole) => setFormData(prev => ({ ...prev, role: value }))}
+              onValueChange={(value: 'seller' | 'driver') => setFormData(prev => ({ ...prev, role: value }))}
             >
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="seller" id="seller" />

@@ -3,8 +3,8 @@ import type { Delivery } from '@/lib/types';
 export function DisputeNotice({ dispute }: { dispute: Delivery['dispute'] }) {
   if (!dispute) return null;
   return (
-    <div className="rounded-lg bg-red-50 p-3 text-sm text-red-900">
-      <p className="font-medium">
+    <div className="rounded-md bg-problem p-4 text-sm">
+      <p className="font-bold text-destructive">
         {dispute.open ? 'Dispute open' : 'Dispute resolved'} (raised by the {dispute.openedBy})
       </p>
       <p>{dispute.reason}</p>

@@ -1,7 +1,8 @@
 export function LoadingSpinner() {
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+    <div role="status" className="flex min-h-[70vh] items-center justify-center">
+      <div className="h-10 w-10 animate-spin rounded-full border-4 border-accent border-t-primary" />
+      <span className="sr-only">Loading</span>
     </div>
   );
 }

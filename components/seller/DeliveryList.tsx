@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { ActionButton } from '@/components/delivery/ActionButton';
+import { EmptyState, PageTitle } from '@/components/delivery/AppShell';
+import { StatsLoading } from '@/components/delivery/Stats';
 import { Addresses } from '@/components/delivery/Addresses';
 import { DisputeNotice } from '@/components/delivery/DisputeNotice';
 import { Badge } from '@/components/ui/badge';
@@ -41,9 +43,9 @@ function ShareTracking({ delivery }: { delivery: Delivery }) {
 
   const message = `Hello ${delivery.recipientName}, follow your delivery of ${delivery.itemDetails.name} here: ${secret.link}`;
   return (
-    <div className="space-y-3 rounded-lg border p-3 text-sm">
+    <div className="space-y-3 rounded-md bg-secondary p-4 text-sm">
       <p>
-        Delivery code: <span className="font-mono text-lg font-bold">{secret.code}</span>
+        Delivery code <span className="display mt-1 block text-3xl tracking-[0.08em]">{secret.code}</span>
       </p>
       <p className="text-muted-foreground">
         The recipient gives this to the driver at the door, and also sees it on the tracking page once
@@ -107,9 +109,9 @@ function CashStatus({ delivery }: { delivery: Delivery }) {
     if (FINISHED.includes(status) || status === 'failed') return null;
     return <p className="text-sm">The driver will collect {amount} for your goods.</p>;
   }
-  if (cash.confirmedAt) return <p className="text-sm text-green-700">You received {amount} for your goods.</p>;
+  if (cash.confirmedAt) return <p className="text-sm font-semibold text-success">You received {amount} for your goods.</p>;
   return (
-    <div className="space-y-2 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-900">
+    <div className="space-y-2 rounded-md bg-cash-soft p-4 text-sm">
       <p>
         {cash.remittedAt
           ? `The driver says they have given you ${amount}.`
@@ -147,18 +149,18 @@ function DeliveryCard({ delivery }: { delivery: Delivery }) {
         </p>
 
         {delivery.driverName && (
-          <div className="flex items-center justify-between p-2 bg-muted rounded-lg">
+          <div className="flex items-center justify-between gap-3 rounded-md bg-secondary p-3">
             <div>
               <div className="font-medium">Driver: {delivery.driverName}</div>
               <div className="text-sm text-muted-foreground">{delivery.driverPhone}</div>
             </div>
             <Button asChild variant="outline" size="sm">
-              <a href={telUrl(delivery.driverPhone!)}>Call Driver</a>
+              <a href={telUrl(delivery.driverPhone!)}>Call driver</a>
             </Button>
           </div>
         )}
 
-        {failure?.note && <p className="text-sm text-red-700">Reason: {failure.note}</p>}
+        {failure?.note && <p className="text-sm text-destructive">Reason: {failure.note}</p>}
         <CashStatus delivery={delivery} />
         <DisputeNotice dispute={delivery.dispute} />
         {delivery.feedback && (
@@ -232,38 +234,37 @@ export function DeliveryList() {
     history: deliveries.filter((d) => FINISHED.includes(d.status)),
   };
 
-  const content = (list: Delivery[], empty: string) =>
-    list.length ? (
-      <div className="space-y-4">
-        {list.map((delivery) => (
-          <DeliveryCard key={delivery.id} delivery={delivery} />
-        ))}
-      </div>
-    ) : (
-      <div className="text-center py-8 text-muted-foreground">
-        {failed ? 'Your deliveries could not be loaded. Please refresh the page.' : loading ? 'Loading...' : empty}
-      </div>
-    );
+  const content = (list: Delivery[], empty: string, hint: string) => {
+    if (list.length) {
+      return (
+        <div className="space-y-4">
+          {list.map((delivery) => (
+            <DeliveryCard key={delivery.id} delivery={delivery} />
+          ))}
+        </div>
+      );
+    }
+    if (failed) {
+      return <EmptyState title="Your deliveries could not be loaded">Refresh the page to try again.</EmptyState>;
+    }
+    return loading ? <StatsLoading /> : <EmptyState title={empty}>{hint}</EmptyState>;
+  };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>My Deliveries</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Tabs defaultValue="active" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="active">Active ({lists.active.length})</TabsTrigger>
-            <TabsTrigger value="history">History ({lists.history.length})</TabsTrigger>
-          </TabsList>
-          <TabsContent value="active" className="mt-4">
-            {content(lists.active, 'No active deliveries')}
-          </TabsContent>
-          <TabsContent value="history" className="mt-4">
-            {content(lists.history, 'No finished deliveries')}
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+    <>
+      <PageTitle>Your deliveries</PageTitle>
+      <Tabs defaultValue="active">
+        <TabsList className="grid w-full grid-cols-2 bg-accent">
+          <TabsTrigger value="active">Active ({lists.active.length})</TabsTrigger>
+          <TabsTrigger value="history">Finished ({lists.history.length})</TabsTrigger>
+        </TabsList>
+        <TabsContent value="active" className="mt-4">
+          {content(lists.active, 'No active deliveries', 'Choose New to post one, or upload several from a CSV file.')}
+        </TabsContent>
+        <TabsContent value="history" className="mt-4">
+          {content(lists.history, 'No finished deliveries', 'Delivered, cancelled and returned parcels move here.')}
+        </TabsContent>
+      </Tabs>
+    </>
   );
 }

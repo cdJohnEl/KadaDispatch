@@ -1,201 +1,173 @@
 import Link from 'next/link';
+import { Logo } from '@/components/brand/Logo';
+import { HandoverDemo } from '@/components/landing/HandoverDemo';
+import { ParcelViews } from '@/components/landing/ParcelViews';
+import { PriceCheck } from '@/components/landing/PriceCheck';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Truck, Package, MapPin, Shield, Clock, Star } from 'lucide-react';
+
+const WRAP = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
+
+const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
+const STEPS = [
+  { who: 'You', what: 'Post the parcel', detail: 'Pickup, drop-off, and any cash to collect. One at a time, or many from a CSV file.' },
+  { who: 'A driver', what: 'Accepts the job', detail: 'Only drivers an admin has approved can see the job board.' },
+  { who: 'The driver', what: 'Picks it up', detail: 'Your customer’s tracking page now shows their code.' },
+  { who: 'Your customer', what: 'Follows along', detail: 'They see each step and where the driver was last seen.' },
+  { who: 'Your customer', what: 'Says the code', detail: 'The driver types it in, and the parcel is marked delivered.' },
+  { who: 'You', what: 'Get your cash', detail: 'Money collected at the door stays on record until you confirm you have it.' },
+];
+
+const PROBLEMS = [
+  { title: 'Nobody is home', detail: 'The driver says why and brings the parcel back. The job stays open until you confirm you have it.' },
+  { title: 'The driver can’t make it', detail: 'Before pickup, they can give the job back. It returns to the board for someone else.' },
+  { title: 'The cash hasn’t reached you', detail: 'It stays listed as owed to you, against that driver’s name, until you say it arrived.' },
+  { title: 'You and the driver disagree', detail: 'Either of you can report a problem. An admin decides, and both of you see the decision.' },
+];
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2">
-              <Truck className="h-8 w-8 text-primary" />
-              <h1 className="text-2xl font-bold text-gray-900">KadaDispatch</h1>
-            </div>
-            <div className="flex items-center gap-4">
-              <Link href="/auth/login">
-                <Button variant="ghost">Sign In</Button>
-              </Link>
-              <Link href="/auth/signup">
-                <Button>Get Started</Button>
-              </Link>
-            </div>
-          </div>
+    <>
+      <header className="border-b">
+        <div className={`${WRAP} flex h-16 items-center justify-between gap-2`}>
+          <Link href="/" className="flex rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
+            <Logo />
+          </Link>
+          <nav className="flex items-center gap-1 sm:gap-2">
+            <Button asChild variant="ghost" className="px-3 sm:px-5">
+              <Link href="/auth/login">Sign in</Link>
+            </Button>
+            <Button asChild className="hidden sm:inline-flex">
+              <Link href="/auth/signup">Create account</Link>
+            </Button>
+          </nav>
         </div>
       </header>
 
       <main>
-        {/* Hero Section */}
-        <section className="py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto text-center">
-            <h2 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-              Connect Sellers with
-              <span className="text-primary"> Reliable Drivers</span>
+        <section className="weave py-8 sm:py-14 lg:py-20">
+          <div className={`${WRAP} grid gap-8 sm:gap-6 lg:grid-cols-[1fr_24rem]`}>
+            <div className="stick flex flex-col justify-between rounded-lg bg-background p-6 sm:p-10">
+              <h1 className="display text-[clamp(2rem,8.7vw,4.5rem)]">
+                Not delivered until your customer says the code
+              </h1>
+              <div className="mt-6 sm:mt-10">
+                <p className="max-w-xl text-lg text-muted-foreground sm:text-xl">
+                  KadaDispatch connects sellers in Nigeria with dispatch riders. Every parcel ends with a
+                  6-digit code, and the driver has to ask your customer for it.
+                </p>
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                  <Button asChild size="lg">
+                    <Link href="/auth/signup?role=seller">Send a parcel</Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline">
+                    <Link href="/auth/signup?role=driver">Deliver as a driver</Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+            <div className="stick [animation-delay:140ms]">
+              <HandoverDemo />
+            </div>
+          </div>
+        </section>
+
+        <section className={`${WRAP} py-16 sm:py-24`}>
+          <h2 className="display max-w-3xl text-3xl sm:text-5xl">Everyone sees only what they need</h2>
+          <p className="mb-10 mt-5 max-w-2xl text-lg text-muted-foreground">
+            This is one parcel, a pair of shoes going from Yaba to Ikeja. Pick a person to see it the way they do.
+          </p>
+          <ParcelViews />
+        </section>
+
+        <section className="bg-secondary py-16 sm:py-24">
+          <div className={WRAP}>
+            <h2 className="display max-w-3xl text-3xl sm:text-5xl">From your shop to their door</h2>
+            <ol className="mt-12 grid gap-x-8 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-3">
+              {STEPS.map(({ who, what, detail }, index) => (
+                <li key={what} className="group relative flex gap-4 pb-9 last:pb-0 sm:block sm:pb-0">
+                  {/* The strap: vertical on phones, across the row on larger screens. */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute bg-primary max-sm:left-[1.125rem] max-sm:top-0 max-sm:h-full max-sm:w-2 sm:-right-8 sm:left-0 sm:top-3.5 sm:h-2 sm:max-lg:group-even:right-0 lg:group-[:nth-child(3n)]:right-0 ${
+                      index === STEPS.length - 1 ? 'max-sm:hidden' : ''
+                    }`}
+                  />
+                  <span className="display relative flex h-11 w-11 shrink-0 items-center justify-center rounded bg-brand-red text-lg text-white sm:h-9 sm:w-9 sm:text-base">
+                    {index + 1}
+                  </span>
+                  <div className="sm:mt-5">
+                    <p className="text-sm text-muted-foreground">{who}</p>
+                    <h3 className="text-xl font-bold">{what}</h3>
+                    <p className="mt-1.5 max-w-sm text-muted-foreground">{detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="bg-primary py-16 text-primary-foreground sm:py-24">
+          <div className={WRAP}>
+            <h2 className="display max-w-3xl text-3xl sm:text-5xl">Know the fee before you post</h2>
+            <div className="mt-10 sm:mt-14">
+              <PriceCheck />
+            </div>
+            <p className="mt-10 max-w-2xl">
+              These are example prices. Sellers, drivers and customers pay each other directly.
+              KadaDispatch keeps the record and never holds the money.
+            </p>
+          </div>
+        </section>
+
+        <section className={`${WRAP} grid gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_1.4fr] lg:gap-16`}>
+          <h2 className="display text-3xl sm:text-5xl">When a delivery goes wrong</h2>
+          <dl className="divide-y border-y">
+            {PROBLEMS.map(({ title, detail }) => (
+              <div key={title} className="py-6">
+                <dt className="text-xl font-bold">{title}</dt>
+                <dd className="mt-2 max-w-xl text-muted-foreground">{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="weave px-4 py-14 sm:py-24">
+          <div className="mx-auto max-w-2xl rounded-lg bg-background p-6 sm:p-12">
+            <h2 className="display text-3xl sm:text-5xl">
+              {isDemo ? 'Walk through a delivery yourself' : 'Send your first parcel'}
             </h2>
-            <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
-              Post a delivery, share a tracking link with your customer, and confirm the handover
-              with a code. Across town or across states.
+            <p className="mt-5 text-lg text-muted-foreground">
+              {isDemo
+                ? 'Open the demo seller in one browser and the demo driver in another, then take a parcel all the way to the code.'
+                : 'Create an account, add the pickup and drop-off, and share the tracking link with your customer.'}
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/auth/signup">
-                <Button size="lg" className="text-lg px-8 py-3">
-                  <Package className="h-5 w-5 mr-2" />
-                  I Need Deliveries
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              {isDemo && (
+                <Button asChild size="lg">
+                  <Link href="/auth/login">Open the demo</Link>
                 </Button>
-              </Link>
-              <Link href="/auth/signup">
-                <Button size="lg" variant="outline" className="text-lg px-8 py-3">
-                  <Truck className="h-5 w-5 mr-2" />
-                  I&apos;m a Driver
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section className="py-20 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h3 className="text-3xl font-bold text-center text-gray-900 mb-12">
-              Why Choose KadaDispatch?
-            </h3>
-            <div className="grid md:grid-cols-3 gap-8">
-              <Card className="text-center">
-                <CardHeader>
-                  <MapPin className="h-12 w-12 mx-auto text-primary mb-4" />
-                  <CardTitle>Tracking Link</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-base">
-                    Send your customer a link that shows each step of the
-                    delivery. No account needed.
-                  </CardDescription>
-                </CardContent>
-              </Card>
-
-              <Card className="text-center">
-                <CardHeader>
-                  <Shield className="h-12 w-12 mx-auto text-primary mb-4" />
-                  <CardTitle>Delivery Code</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-base">
-                    A parcel is only marked delivered when the recipient gives
-                    the driver a 6-digit code.
-                  </CardDescription>
-                </CardContent>
-              </Card>
-
-              <Card className="text-center">
-                <CardHeader>
-                  <Clock className="h-12 w-12 mx-auto text-primary mb-4" />
-                  <CardTitle>Cash Records</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-base">
-                    See how much cash was collected at the door, and whether it
-                    has been handed over to the seller.
-                  </CardDescription>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
-
-        {/* How it Works */}
-        <section className="py-20 bg-gray-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h3 className="text-3xl font-bold text-center text-gray-900 mb-12">
-              How It Works
-            </h3>
-            <div className="grid md:grid-cols-2 gap-16">
-              {/* For Sellers */}
-              <div>
-                <h4 className="text-2xl font-bold text-gray-900 mb-6">For Sellers</h4>
-                <div className="space-y-4">
-                  <div className="flex items-start gap-4">
-                    <div className="bg-primary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">1</div>
-                    <div>
-                      <h5 className="font-semibold">Create Delivery Request</h5>
-                      <p className="text-gray-600">Enter pickup and drop-off details</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <div className="bg-primary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">2</div>
-                    <div>
-                      <h5 className="font-semibold">Get Driver Match</h5>
-                      <p className="text-gray-600">A driver approved by an admin accepts your request</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <div className="bg-primary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">3</div>
-                    <div>
-                      <h5 className="font-semibold">Track Delivery</h5>
-                      <p className="text-gray-600">Follow each step and share the link</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* For Drivers */}
-              <div>
-                <h4 className="text-2xl font-bold text-gray-900 mb-6">For Drivers</h4>
-                <div className="space-y-4">
-                  <div className="flex items-start gap-4">
-                    <div className="bg-secondary text-secondary-foreground rounded-full w-8 h-8 flex items-center justify-center font-bold">1</div>
-                    <div>
-                      <h5 className="font-semibold">Go Online</h5>
-                      <p className="text-gray-600">Toggle availability to receive requests</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <div className="bg-secondary text-secondary-foreground rounded-full w-8 h-8 flex items-center justify-center font-bold">2</div>
-                    <div>
-                      <h5 className="font-semibold">Accept Deliveries</h5>
-                      <p className="text-gray-600">Choose jobs that work for your schedule</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <div className="bg-secondary text-secondary-foreground rounded-full w-8 h-8 flex items-center justify-center font-bold">3</div>
-                    <div>
-                      <h5 className="font-semibold">Deliver and Confirm</h5>
-                      <p className="text-gray-600">Enter the recipient&apos;s code to finish the job</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Section */}
-        <section className="py-20 bg-primary text-white">
-          <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
-            <h3 className="text-4xl font-bold mb-6">Ready to Get Started?</h3>
-            <p className="text-xl mb-8">
-              Create an account, or try the demo from the sign-in page
-            </p>
-            <Link href="/auth/signup">
-              <Button size="lg" variant="secondary" className="text-lg px-8 py-3">
-                Sign Up Now
+              )}
+              <Button asChild size="lg" variant={isDemo ? 'outline' : 'default'}>
+                <Link href="/auth/signup">Create account</Link>
               </Button>
-            </Link>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="bg-gray-900 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <Truck className="h-6 w-6" />
-            <span className="text-xl font-bold">KadaDispatch</span>
-          </div>
-          <p className="text-gray-400">
-            © 2026 KadaDispatch. All rights reserved.
-          </p>
-        </div>
+      <footer className={`${WRAP} flex flex-col gap-6 py-10 sm:flex-row sm:items-start sm:justify-between`}>
+        <Logo />
+        <p className="max-w-md text-sm text-muted-foreground">
+          A portfolio project by cdJohnEl. It is not a running delivery business and takes no payments.{' '}
+          <a
+            href="https://github.com/cdJohnEl/KadaDispatch"
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            See the code on GitHub
+          </a>
+        </p>
       </footer>
-    </div>
+    </>
   );
 }

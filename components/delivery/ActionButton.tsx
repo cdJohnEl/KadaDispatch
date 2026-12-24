@@ -40,8 +40,8 @@ export function ActionButton({ deliveryId, action, success, ask, confirm, childr
 
   if (open) {
     return (
-      <div className="w-full space-y-2 rounded-lg border p-3">
-        <p className="text-sm font-medium">{ask ?? confirm}</p>
+      <div className="w-full space-y-2 rounded-md bg-secondary p-4">
+        <p className="font-semibold">{ask ?? confirm}</p>
         {ask && <Textarea aria-label={ask} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />}
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setOpen(false)}>

@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Package } from 'lucide-react';
 import { ActionButton } from '@/components/delivery/ActionButton';
+import { EmptyState } from '@/components/delivery/AppShell';
+import { StatsLoading } from '@/components/delivery/Stats';
 import { Addresses } from '@/components/delivery/Addresses';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { listenToJobs } from '@/lib/firestore';
 import { naira } from '@/lib/format';
 import type { Job } from '@/lib/types';
@@ -16,64 +17,61 @@ export function AvailableDeliveries() {
 
   useEffect(() => listenToJobs(setJobs, () => setFailed(true)), []);
 
+  if (failed) {
+    return <EmptyState title="Open jobs could not be loaded">Refresh the page to try again.</EmptyState>;
+  }
+  if (!jobs) return <StatsLoading />;
+  if (!jobs.length) {
+    return <EmptyState title="No open jobs right now">Stay on this page. New ones appear by themselves.</EmptyState>;
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Available Deliveries</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {failed || !jobs?.length ? (
-          <div className="text-center py-8 text-muted-foreground">
-            {failed
-              ? 'Available deliveries could not be loaded. Please refresh the page.'
-              : jobs
-                ? 'No available deliveries at the moment'
-                : 'Loading...'}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {jobs.map((job) => (
-              <Card key={job.id} className="border-l-4 border-l-blue-500">
-                <CardContent className="p-4 space-y-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="font-semibold text-lg">{job.itemDetails.name}</h3>
-                      <p className="text-sm text-muted-foreground">From: {job.sellerName}</p>
-                    </div>
-                    <Badge variant="outline">{naira(job.fee)}</Badge>
-                  </div>
+    <div className="space-y-4">
+      {jobs.map((job) => (
+        <Card key={job.id}>
+          <CardContent className="space-y-5 !pt-4 sm:!pt-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold">{job.itemDetails.name}</h2>
+                <p className="text-sm text-muted-foreground">
+                  From {job.sellerName}. <span className="capitalize">{job.itemDetails.size}</span>,{' '}
+                  {job.itemDetails.weight} kg
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="display text-2xl">{naira(job.fee)}</p>
+                <p className="text-sm text-muted-foreground">your fee</p>
+              </div>
+            </div>
 
-                  <Addresses
-                    pickup={`${job.pickup.area}, ${job.pickup.state}`}
-                    dropoff={`${job.dropoff.area}, ${job.dropoff.state}`}
-                  />
+            <Addresses
+              pickup={`${job.pickup.area}, ${job.pickup.state}`}
+              dropoff={`${job.dropoff.area}, ${job.dropoff.state}`}
+            />
 
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <Package className="h-4 w-4" />
-                    <span>
-                      {job.itemDetails.size} • {job.itemDetails.weight}kg
-                    </span>
-                    {job.itemDetails.fragile && <Badge variant="destructive">Fragile</Badge>}
-                    <Badge variant="secondary">
-                      Fee paid by {job.feePaidBy === 'seller' ? 'seller at pickup' : 'recipient at the door'}
-                    </Badge>
-                    {job.goodsAmount > 0 && <Badge>Collect {naira(job.goodsAmount)} for the seller</Badge>}
-                  </div>
+            <div className="flex flex-wrap gap-2">
+              {job.itemDetails.fragile && <Badge variant="destructive">Fragile</Badge>}
+              <Badge variant="secondary">
+                {job.feePaidBy === 'seller' ? 'Seller pays you at pickup' : 'Recipient pays you at the door'}
+              </Badge>
+              {job.goodsAmount > 0 && (
+                <Badge className="border-transparent bg-cash-soft text-foreground">
+                  Collect {naira(job.goodsAmount)} for the seller
+                </Badge>
+              )}
+            </div>
 
-                  <ActionButton
-                    className="w-full"
-                    deliveryId={job.id}
-                    action={() => ({ action: 'accept' })}
-                    success="Delivery accepted. Find it under My Deliveries."
-                  >
-                    Accept Delivery
-                  </ActionButton>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+            <ActionButton
+              className="w-full"
+              deliveryId={job.id}
+              action={() => ({ action: 'accept' })}
+              success="Job accepted. Find it under My deliveries."
+            >
+              Accept job
+            </ActionButton>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   );
 }

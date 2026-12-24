@@ -4,20 +4,24 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { AuthGuard } from '@/components/auth/AuthGuard';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { AppShell, EmptyState, PageTitle, type ShellTab } from '@/components/delivery/AppShell';
+import { Stats } from '@/components/delivery/Stats';
 import { ActionButton } from '@/components/delivery/ActionButton';
 import { DisputeNotice } from '@/components/delivery/DisputeNotice';
 import { setDriverVerified } from '@/lib/api';
 import { auth, db } from '@/lib/firebase';
 import { errorMessage, naira, STATUS_COLORS, STATUS_LABELS } from '@/lib/format';
 import { User, Delivery } from '@/lib/types';
-import { Users, Package, Shield, TrendingUp } from 'lucide-react';
+import { Package, Scale, Users } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
+
+type Tab = 'users' | 'deliveries' | 'disputes';
 
 export default function AdminPage() {
   return (
@@ -31,7 +35,7 @@ function AdminDashboard() {
   const [users, setUsers] = useState<User[]>([]);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const [activeTab, setActiveTab] = useState<Tab>('users');
   const [failed, setFailed] = useState(false);
   const router = useRouter();
 
@@ -64,7 +68,7 @@ function AdminDashboard() {
   const handleVerify = async (uid: string, verified: boolean) => {
     try {
       await setDriverVerified(uid, verified);
-      toast.success(verified ? 'Driver verified' : 'Driver can no longer accept deliveries');
+      toast.success(verified ? 'Driver approved' : 'Driver can no longer accept deliveries');
     } catch (error) {
       toast.error(errorMessage(error));
     }
@@ -80,205 +84,149 @@ function AdminDashboard() {
   const stats = {
     totalUsers: users.length,
     totalDrivers: users.filter(u => u.role === 'driver').length,
+    verifiedDrivers: users.filter(u => u.role === 'driver' && u.verified).length,
     totalSellers: users.filter(u => u.role === 'seller').length,
     totalDeliveries: deliveries.length,
     activeDeliveries: deliveries.filter(d => ['pending', 'assigned', 'picked_up', 'in_transit', 'failed'].includes(d.status)).length,
     completedDeliveries: deliveries.filter(d => d.status === 'delivered').length
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingSpinner />;
+
+  const tabs: ShellTab<Tab>[] = [
+    { id: 'users', label: 'People', icon: Users },
+    { id: 'deliveries', label: 'Deliveries', icon: Package },
+    { id: 'disputes', label: `Disputes (${disputes.length})`, icon: Scale },
+  ];
 
   return (
-      <div className="min-h-screen bg-gray-50">
-        <header className="bg-white shadow-sm border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center h-16">
-              <h1 className="text-2xl font-bold text-gray-900">
-                Admin Dashboard
-              </h1>
-              <Button variant="outline" onClick={handleSignOut}>
-                Sign Out
-              </Button>
-            </div>
-          </div>
-        </header>
+    <AppShell role="Admin" tabs={tabs} active={activeTab} onSelect={setActiveTab} onSignOut={handleSignOut}>
+      {failed && (
+        <p className="mb-4 rounded-lg bg-problem p-4 text-destructive">
+          Some data could not be loaded. Please refresh the page.
+        </p>
+      )}
 
-        <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-          {failed && (
-            <p className="mb-4 text-red-700">Some data could not be loaded. Please refresh the page.</p>
-          )}
-
-          {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats.totalUsers}</div>
-                <p className="text-xs text-muted-foreground">
-                  {stats.totalSellers} sellers, {stats.totalDrivers} drivers
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Deliveries</CardTitle>
-                <Package className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats.totalDeliveries}</div>
-                <p className="text-xs text-muted-foreground">
-                  {stats.completedDeliveries} completed
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active Deliveries</CardTitle>
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats.activeDeliveries}</div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Verified Drivers</CardTitle>
-                <Shield className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {users.filter(u => u.role === 'driver' && u.verified).length}
+      {activeTab === 'users' && (
+        <>
+          <PageTitle>People</PageTitle>
+          <Stats
+            items={[
+              {
+                label: 'Drivers waiting for approval',
+                value: stats.totalDrivers - stats.verifiedDrivers,
+                note: `${stats.verifiedDrivers} of ${stats.totalDrivers} drivers are approved`,
+              },
+              { label: 'Everyone', value: stats.totalUsers },
+              { label: 'Sellers', value: stats.totalSellers },
+              { label: 'Drivers', value: stats.totalDrivers },
+            ]}
+          />
+          <ul className="mt-6 divide-y rounded-lg border bg-background">
+            {users.map((user) => (
+              <li key={user.uid} className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold">{user.name}</span>
+                    <Badge variant="outline" className="capitalize">
+                      {user.role}
+                    </Badge>
+                    {user.verified && (
+                      <Badge className="border-transparent bg-success-soft text-success">Approved</Badge>
+                    )}
+                  </div>
+                  <p className="mt-1 break-words text-sm text-muted-foreground">
+                    {[user.email, user.phone, user.vehicleInfo].filter(Boolean).join(', ')}
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
+                {user.role === 'driver' && (
+                  <Button
+                    size="sm"
+                    variant={user.verified ? 'outline' : 'default'}
+                    onClick={() => handleVerify(user.uid, !user.verified)}
+                  >
+                    {user.verified ? 'Remove approval' : 'Approve'}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {activeTab === 'deliveries' && (
+        <>
+          <PageTitle>Deliveries</PageTitle>
+          <Stats
+            items={[
+              { label: 'Active now', value: stats.activeDeliveries },
+              { label: 'All deliveries', value: stats.totalDeliveries },
+              { label: 'Delivered', value: stats.completedDeliveries },
+              { label: 'Open disputes', value: disputes.length },
+            ]}
+          />
+          {deliveries.length > 0 && (
+            <ul className="mt-6 divide-y rounded-lg border bg-background">
+              {deliveries.slice(0, 20).map((delivery) => (
+                <li key={delivery.id} className="flex items-start justify-between gap-4 p-4 sm:px-6">
+                  <div className="min-w-0">
+                    <p className="font-bold">{delivery.itemDetails.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {delivery.pickup.area} to {delivery.dropoff.area}, from {delivery.sellerName}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {formatDistanceToNow(delivery.createdAt.toDate())} ago
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <Badge className={STATUS_COLORS[delivery.status]}>{STATUS_LABELS[delivery.status]}</Badge>
+                    <p className="mt-1 font-semibold">{naira(delivery.fee)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {deliveries.length > 20 && (
+            <p className="mt-3 text-sm text-muted-foreground">Showing the 20 newest.</p>
+          )}
+        </>
+      )}
+
+      {activeTab === 'disputes' && (
+        <>
+          <PageTitle>Open disputes</PageTitle>
+          {disputes.length === 0 && (
+            <EmptyState title="Nothing to settle">
+              When a seller or driver reports a problem, it appears here for you to decide.
+            </EmptyState>
+          )}
+          <div className="space-y-4">
+            {disputes.map((delivery) => (
+              <Card key={delivery.id}>
+                <CardContent className="space-y-4 !pt-4 sm:!pt-6">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h2 className="text-lg font-bold">{delivery.itemDetails.name}</h2>
+                    <Badge className={STATUS_COLORS[delivery.status]}>{STATUS_LABELS[delivery.status]}</Badge>
+                  </div>
+                  <DisputeNotice dispute={delivery.dispute} />
+                  <p className="text-sm text-muted-foreground">
+                    Seller: {delivery.sellerName}, {delivery.sellerPhone}. Driver: {delivery.driverName ?? 'none'}
+                    {delivery.driverPhone && `, ${delivery.driverPhone}`}.
+                  </p>
+                  <ActionButton
+                    deliveryId={delivery.id}
+                    action={(resolution) => ({ action: 'resolve_dispute', resolution })}
+                    success="Dispute resolved"
+                    ask="What did you decide? Both sides will see this."
+                  >
+                    Resolve
+                  </ActionButton>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-
-          <Tabs defaultValue="users" className="space-y-4">
-            <TabsList>
-              <TabsTrigger value="users">Users</TabsTrigger>
-              <TabsTrigger value="deliveries">Deliveries</TabsTrigger>
-              <TabsTrigger value="disputes">Disputes ({disputes.length})</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="users">
-              <Card>
-                <CardHeader>
-                  <CardTitle>User Management</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {users.map((user) => (
-                      <div key={user.uid} className="flex items-center justify-between p-4 border rounded-lg">
-                        <div>
-                          <div className="font-medium">{user.name}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {[user.email, user.phone, user.vehicleInfo].filter(Boolean).join(' • ')}
-                          </div>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Badge variant={user.role === 'driver' ? 'default' : 'secondary'}>
-                              {user.role}
-                            </Badge>
-                            {user.verified && (
-                              <Badge variant="outline" className="text-green-600">
-                                Verified
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {user.role === 'driver' && (
-                            <Button
-                              size="sm"
-                              variant={user.verified ? 'outline' : 'default'}
-                              onClick={() => handleVerify(user.uid, !user.verified)}
-                            >
-                              {user.verified ? 'Remove approval' : 'Verify'}
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="deliveries">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Delivery Management</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {deliveries.slice(0, 20).map((delivery) => (
-                      <div key={delivery.id} className="flex items-center justify-between p-4 border rounded-lg">
-                        <div>
-                          <div className="font-medium">{delivery.itemDetails.name}</div>
-                          <div className="text-sm text-muted-foreground">
-                            From: {delivery.sellerName}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            {formatDistanceToNow(delivery.createdAt.toDate())} ago
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <Badge className={STATUS_COLORS[delivery.status]}>
-                            {STATUS_LABELS[delivery.status]}
-                          </Badge>
-                          <div className="text-sm font-medium mt-1">{naira(delivery.fee)}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="disputes">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Open Disputes</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {disputes.length === 0 && <p className="text-muted-foreground">No open disputes</p>}
-                  {disputes.map((delivery) => (
-                    <div key={delivery.id} className="space-y-3 rounded-lg border p-4">
-                      <div className="font-medium">
-                        {delivery.itemDetails.name} ({STATUS_LABELS[delivery.status]})
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Seller: {delivery.sellerName}, {delivery.sellerPhone}. Driver: {delivery.driverName ?? 'none'}
-                        {delivery.driverPhone && `, ${delivery.driverPhone}`}.
-                      </p>
-                      <DisputeNotice dispute={delivery.dispute} />
-                      <ActionButton
-                        size="sm"
-                        deliveryId={delivery.id}
-                        action={(resolution) => ({ action: 'resolve_dispute', resolution })}
-                        success="Dispute resolved"
-                        ask="What did you decide? Both sides will see this."
-                      >
-                        Resolve
-                      </ActionButton>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        </main>
-      </div>
+        </>
+      )}
+    </AppShell>
   );
 }

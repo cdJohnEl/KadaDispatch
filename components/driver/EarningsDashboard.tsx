@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyState, PageTitle } from '@/components/delivery/AppShell';
+import { SplitBar, Stats, StatsLoading } from '@/components/delivery/Stats';
 import { getDriverEarnings } from '@/lib/firestore';
 import { useAuth } from '@/hooks/useAuth';
 import { naira } from '@/lib/format';
 import { DriverEarnings } from '@/lib/types';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { DollarSign, TrendingUp, Calendar, Wallet } from 'lucide-react';
 
 export function EarningsDashboard() {
   const { userData } = useAuth();
@@ -31,127 +30,34 @@ export function EarningsDashboard() {
     fetchEarnings();
   }, [userData]);
 
-  if (loading) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {[...Array(4)].map((_, i) => (
-          <Card key={i}>
-            <CardContent className="p-6">
-              <div className="animate-pulse">
-                <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                <div className="h-8 bg-gray-200 rounded w-1/2"></div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    );
+  if (loading) return <StatsLoading />;
+
+  if (!earnings) {
+    return <EmptyState title="Your earnings could not be loaded">Refresh the page to try again.</EmptyState>;
   }
 
-  if (!earnings) return null;
-
-  const timeData = [
-    { name: 'Today', value: earnings.daily },
-    { name: 'This Week', value: earnings.weekly },
-    { name: 'This Month', value: earnings.monthly }
-  ];
-
-  const paymentData = [
-    { name: 'Paid by recipients', value: earnings.fromRecipients, color: '#0088FE' },
-    { name: 'Paid by sellers', value: earnings.fromSellers, color: '#00C49F' }
-  ];
-
   return (
-    <div className="space-y-6">
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today&apos;s Earnings</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{naira(earnings.daily)}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Weekly Earnings</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{naira(earnings.weekly)}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Earnings</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{naira(earnings.monthly)}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Earnings</CardTitle>
-            <Wallet className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{naira(earnings.total)}</div>
-          </CardContent>
-        </Card>
+    <>
+      <PageTitle>Earnings</PageTitle>
+      <div className="space-y-6">
+        <Stats
+          items={[
+            { label: 'Today', value: naira(earnings.daily) },
+            { label: 'This week', value: naira(earnings.weekly) },
+            { label: 'This month', value: naira(earnings.monthly) },
+            { label: 'All time', value: naira(earnings.total) },
+          ]}
+        />
+        <SplitBar
+          title="Who paid your fees"
+          empty="Nothing to show yet. Fees appear here after your first delivery."
+          money
+          parts={[
+            { name: 'Recipients at the door', value: earnings.fromRecipients, className: 'bg-chart-1' },
+            { name: 'Sellers at pickup', value: earnings.fromSellers, className: 'bg-chart-3' },
+          ]}
+        />
       </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Delivery Fees</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={timeData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip formatter={(value) => [`₦${value}`, 'Earnings']} />
-                <Bar dataKey="value" fill="#8884d8" />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Who Paid</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={paymentData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => (percent ? `${name} ${(percent * 100).toFixed(0)}%` : '')}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {paymentData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => [`₦${value}`, 'Earnings']} />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+    </>
   );
 }

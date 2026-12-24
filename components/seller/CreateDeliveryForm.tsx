@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CreditCard, MapPin, Package, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageTitle } from '@/components/delivery/AppShell';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -64,7 +64,7 @@ export function CreateDeliveryForm() {
     setLoading(true);
     try {
       await createDelivery(parsed.data);
-      toast.success('Delivery request created. Drivers can now see it.');
+      toast.success('Delivery posted. Drivers can now see it.');
       setForm(EMPTY);
     } catch (error) {
       toast.error(errorMessage(error));
@@ -75,7 +75,7 @@ export function CreateDeliveryForm() {
 
   const place = (kind: 'pickup' | 'dropoff', label: string) => (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">{label}</legend>
+      <legend className="text-sm font-semibold">{label}</legend>
       <Textarea
         aria-label={`${label} street address`}
         placeholder="Street address and landmark"
@@ -86,7 +86,7 @@ export function CreateDeliveryForm() {
       <div className="grid grid-cols-2 gap-4">
         <Input
           aria-label={`${label} area`}
-          placeholder="Area or town, e.g. Yaba"
+          placeholder="Area, e.g. Yaba"
           value={form[`${kind}Area`]}
           onChange={(e) => set({ [`${kind}Area`]: e.target.value })}
           required
@@ -112,18 +112,13 @@ export function CreateDeliveryForm() {
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Package className="h-5 w-5" />
-          Create New Delivery
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
+    <>
+      <PageTitle>New delivery</PageTitle>
+      <div className="rounded-lg border bg-background p-4 sm:p-8">
+        <form onSubmit={handleSubmit} className="space-y-10">
           <div className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold">
-              <MapPin className="h-4 w-4" />
+            <h3 className="flex items-center gap-2.5 text-xl font-bold">
+              <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
               Addresses
             </h3>
             {place('pickup', 'Pickup')}
@@ -134,8 +129,8 @@ export function CreateDeliveryForm() {
           </div>
 
           <div className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold">
-              <User className="h-4 w-4" />
+            <h3 className="flex items-center gap-2.5 text-xl font-bold">
+              <User className="h-5 w-5 text-primary" aria-hidden="true" />
               Recipient
             </h3>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -162,17 +157,17 @@ export function CreateDeliveryForm() {
           </div>
 
           <div className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold">
-              <Package className="h-4 w-4" />
-              Item Details
+            <h3 className="flex items-center gap-2.5 text-xl font-bold">
+              <Package className="h-5 w-5 text-primary" aria-hidden="true" />
+              Parcel
             </h3>
             <div className="space-y-2">
-              <Label htmlFor="item-name">Item Name/Description</Label>
+              <Label htmlFor="item-name">What is it?</Label>
               <Input
                 id="item-name"
                 value={form.itemName}
                 onChange={(e) => set({ itemName: e.target.value })}
-                placeholder="What are you sending?"
+                placeholder="Pair of shoes, size 42"
                 required
               />
             </div>
@@ -205,13 +200,13 @@ export function CreateDeliveryForm() {
             </div>
             <div className="flex items-center space-x-2">
               <Switch id="fragile" checked={form.fragile} onCheckedChange={(fragile) => set({ fragile })} />
-              <Label htmlFor="fragile">Fragile Item</Label>
+              <Label htmlFor="fragile">It is fragile</Label>
             </div>
           </div>
 
           <div className="space-y-4">
-            <h3 className="flex items-center gap-2 text-lg font-semibold">
-              <CreditCard className="h-4 w-4" />
+            <h3 className="flex items-center gap-2.5 text-xl font-bold">
+              <CreditCard className="h-5 w-5 text-primary" aria-hidden="true" />
               Money
             </h3>
             <div className="space-y-2">
@@ -246,17 +241,17 @@ export function CreateDeliveryForm() {
               </p>
             </div>
 
-            <div className="bg-gradient-to-br from-green-50 to-blue-50 p-4 rounded-lg border border-green-200">
+            <div className="rounded-lg bg-secondary p-4 sm:p-6">
               <div className="flex justify-between items-center mb-3">
                 <span className="font-semibold">Delivery fee</span>
-                <span className="text-2xl font-bold text-green-600">{naira(price.fee)}</span>
+                <span className="display text-3xl text-primary">{naira(price.fee)}</span>
               </div>
-              <div className="space-y-1 text-sm border-t border-green-200 pt-2">
+              <div className="space-y-1 text-sm border-t border-input pt-3">
                 {line(ZONE_LABELS[price.zone], price.base)}
                 {line('Weight', price.weight)}
                 {form.fragile && line('Fragile handling', price.fragile)}
                 {price.cashHandling > 0 && line('Cash handling (2%)', price.cashHandling)}
-                <div className="flex justify-between font-medium pt-1">
+                <div className="flex justify-between pt-1 font-semibold text-foreground">
                   <span>Recipient pays at the door</span>
                   <span>{naira(price.amountDue)}</span>
                 </div>
@@ -265,10 +260,10 @@ export function CreateDeliveryForm() {
           </div>
 
           <Button type="submit" className="w-full" size="lg" disabled={loading}>
-            {loading ? 'Creating Request...' : 'Create Delivery Request'}
+            {loading ? 'Posting...' : 'Post delivery'}
           </Button>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </>
   );
 }

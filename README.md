@@ -44,7 +44,7 @@ You need Node.js 20.9 or newer.
 1. Install the packages: `npm install`
 2. In the [Firebase console](https://console.firebase.google.com/), create a project, turn on Authentication with Email/Password, and create a Firestore database.
 3. Copy `.env.example` to `.env.local` and fill it in.
-4. Publish the rules and indexes: `npx firebase-tools deploy --only firestore --project YOUR_PROJECT_ID`
+4. Publish the rules: paste `firestore.rules` into Firestore Database > Rules in the console, or run `npx firebase-tools deploy --only firestore:rules --project YOUR_PROJECT_ID`
 5. Start it: `npm run dev`
 
 **To make an admin:** sign up normally, then change `role` to `admin` on your document in the `users` collection in the Firebase console. There is no way to do it from the app.

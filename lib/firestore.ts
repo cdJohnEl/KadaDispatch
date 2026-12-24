@@ -13,11 +13,11 @@ import type { Analytics, Delivery, DeliverySecret, DriverEarnings, Job } from '.
 
 // Reads only. Anything that changes a delivery goes through lib/api.ts.
 
+// Sorted by the caller: adding orderBy here would need a composite index.
 const deliveriesOf = (userId: string, role: 'seller' | 'driver') =>
   query(
     collection(db, 'deliveries'),
-    where(role === 'seller' ? 'sellerId' : 'driverId', '==', userId),
-    orderBy('createdAt', 'desc')
+    where(role === 'seller' ? 'sellerId' : 'driverId', '==', userId)
   );
 
 export const listenToDeliveries = (
@@ -28,7 +28,12 @@ export const listenToDeliveries = (
 ) =>
   onSnapshot(
     deliveriesOf(userId, role),
-    (snapshot) => onChange(snapshot.docs.map((d) => ({ ...d.data(), id: d.id }) as Delivery)),
+    (snapshot) =>
+      onChange(
+        snapshot.docs
+          .map((d) => ({ ...d.data(), id: d.id }) as Delivery)
+          .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis())
+      ),
     (error) => {
       console.error('Error listening to deliveries:', error);
       onError();

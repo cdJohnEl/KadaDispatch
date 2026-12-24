@@ -5,30 +5,35 @@ import { AuthGuard } from '@/components/auth/AuthGuard';
 import { AvailableDeliveries } from '@/components/driver/AvailableDeliveries';
 import { ActiveDeliveries } from '@/components/driver/ActiveDeliveries';
 import { EarningsDashboard } from '@/components/driver/EarningsDashboard';
-import { WalletDashboard } from '@/components/driver/WalletDashboard';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Truck, Package, LogOut, DollarSign, Wallet } from 'lucide-react';
+import { Truck, Package, LogOut, DollarSign } from 'lucide-react';
 import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
+import { toast } from 'sonner';
+import { auth, db } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
-import { useDriverOnlineStatus } from '@/hooks/useDriverOnlineStatus';
 
 export default function DriverDashboard() {
-  const [activeTab, setActiveTab] = useState<'available' | 'active' | 'earnings' | 'wallet'>('available');
+  const [activeTab, setActiveTab] = useState<'available' | 'active' | 'earnings'>('available');
   const { user, userData } = useAuth();
-  const { isOnline, isLoading, toggleOnlineStatus, setOffline } = useDriverOnlineStatus({
-    userId: user?.uid,
-    initialOnlineStatus: userData?.online
-  });
+  const isOnline = userData?.online ?? false;
   const router = useRouter();
+
+  const setOnline = async (online: boolean) => {
+    if (!user) return;
+    try {
+      await updateDoc(doc(db, 'users', user.uid), { online });
+    } catch (error) {
+      console.error('Error updating online status:', error);
+      toast.error('Failed to update status');
+    }
+  };
 
   const handleSignOut = async () => {
     // Set offline status before signing out
-    if (user) {
-      await setOffline();
-    }
+    await setOnline(false);
     await signOut(auth);
     router.push('/');
   };
@@ -49,8 +54,8 @@ export default function DriverDashboard() {
                   </span>
                   <Switch 
                     checked={isOnline}
-                    onCheckedChange={toggleOnlineStatus}
-                    disabled={isLoading}
+                    aria-label="Available for deliveries"
+                    onCheckedChange={setOnline}
                   />
                 </div>
                 <Button variant="outline" onClick={handleSignOut}>
@@ -90,29 +95,27 @@ export default function DriverDashboard() {
                   <DollarSign className="h-4 w-4 mr-2" />
                   Earnings
                 </Button>
-                <Button
-                  variant={activeTab === 'wallet' ? 'default' : 'ghost'}
-                  className="w-full justify-start"
-                  onClick={() => setActiveTab('wallet')}
-                >
-                  <Wallet className="h-4 w-4 mr-2" />
-                  Wallet
-                </Button>
               </nav>
             </div>
 
             <div className="lg:w-3/4">
-              {!isOnline && activeTab === 'available' && (
+              {activeTab === 'available' && !userData?.verified && (
+                <div className="text-center py-8 text-muted-foreground bg-white rounded-lg border">
+                  <p className="font-medium">Your account is waiting for approval</p>
+                  <p>An admin has to verify you before you can see and accept deliveries.</p>
+                </div>
+              )}
+
+              {userData?.verified && !isOnline && activeTab === 'available' && (
                 <div className="text-center py-8 text-muted-foreground bg-white rounded-lg border">
                   <Truck className="h-16 w-16 mx-auto mb-4 opacity-50" />
                   <p>Go online to see available deliveries</p>
                 </div>
               )}
               
-              {isOnline && activeTab === 'available' && <AvailableDeliveries />}
+              {userData?.verified && isOnline && activeTab === 'available' && <AvailableDeliveries />}
               {activeTab === 'active' && <ActiveDeliveries />}
               {activeTab === 'earnings' && <EarningsDashboard />}
-              {activeTab === 'wallet' && <WalletDashboard />}
             </div>
           </div>
         </main>

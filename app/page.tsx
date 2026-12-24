@@ -34,8 +34,8 @@ export default function HomePage() {
               <span className="text-primary"> Reliable Drivers</span>
             </h2>
             <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
-              Fast, secure, and affordable delivery services. Whether you're sending packages
-              across town or across states, we've got you covered.
+              Post a delivery, share a tracking link with your customer, and confirm the handover
+              with a code. Across town or across states.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/auth/signup">
@@ -47,7 +47,7 @@ export default function HomePage() {
               <Link href="/auth/signup">
                 <Button size="lg" variant="outline" className="text-lg px-8 py-3">
                   <Truck className="h-5 w-5 mr-2" />
-                  I'm a Driver
+                  I&apos;m a Driver
                 </Button>
               </Link>
             </div>
@@ -64,12 +64,12 @@ export default function HomePage() {
               <Card className="text-center">
                 <CardHeader>
                   <MapPin className="h-12 w-12 mx-auto text-primary mb-4" />
-                  <CardTitle>Real-time Tracking</CardTitle>
+                  <CardTitle>Tracking Link</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <CardDescription className="text-base">
-                    Track your packages in real-time with live location updates
-                    and delivery notifications.
+                    Send your customer a link that shows each step of the
+                    delivery. No account needed.
                   </CardDescription>
                 </CardContent>
               </Card>
@@ -77,12 +77,12 @@ export default function HomePage() {
               <Card className="text-center">
                 <CardHeader>
                   <Shield className="h-12 w-12 mx-auto text-primary mb-4" />
-                  <CardTitle>Secure & Insured</CardTitle>
+                  <CardTitle>Delivery Code</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <CardDescription className="text-base">
-                    All deliveries are insured and handled by verified drivers
-                    for maximum security.
+                    A parcel is only marked delivered when the recipient gives
+                    the driver a 6-digit code.
                   </CardDescription>
                 </CardContent>
               </Card>
@@ -90,12 +90,12 @@ export default function HomePage() {
               <Card className="text-center">
                 <CardHeader>
                   <Clock className="h-12 w-12 mx-auto text-primary mb-4" />
-                  <CardTitle>Fast Delivery</CardTitle>
+                  <CardTitle>Cash Records</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <CardDescription className="text-base">
-                    Quick turnaround times with same-day and express delivery
-                    options available.
+                    See how much cash was collected at the door, and whether it
+                    has been handed over to the seller.
                   </CardDescription>
                 </CardContent>
               </Card>
@@ -125,14 +125,14 @@ export default function HomePage() {
                     <div className="bg-primary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">2</div>
                     <div>
                       <h5 className="font-semibold">Get Driver Match</h5>
-                      <p className="text-gray-600">Nearby drivers receive your request</p>
+                      <p className="text-gray-600">A driver approved by an admin accepts your request</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
                     <div className="bg-primary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">3</div>
                     <div>
                       <h5 className="font-semibold">Track Delivery</h5>
-                      <p className="text-gray-600">Monitor progress in real-time</p>
+                      <p className="text-gray-600">Follow each step and share the link</p>
                     </div>
                   </div>
                 </div>
@@ -143,24 +143,24 @@ export default function HomePage() {
                 <h4 className="text-2xl font-bold text-gray-900 mb-6">For Drivers</h4>
                 <div className="space-y-4">
                   <div className="flex items-start gap-4">
-                    <div className="bg-secondary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">1</div>
+                    <div className="bg-secondary text-secondary-foreground rounded-full w-8 h-8 flex items-center justify-center font-bold">1</div>
                     <div>
                       <h5 className="font-semibold">Go Online</h5>
                       <p className="text-gray-600">Toggle availability to receive requests</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <div className="bg-secondary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">2</div>
+                    <div className="bg-secondary text-secondary-foreground rounded-full w-8 h-8 flex items-center justify-center font-bold">2</div>
                     <div>
                       <h5 className="font-semibold">Accept Deliveries</h5>
                       <p className="text-gray-600">Choose jobs that work for your schedule</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <div className="bg-secondary text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">3</div>
+                    <div className="bg-secondary text-secondary-foreground rounded-full w-8 h-8 flex items-center justify-center font-bold">3</div>
                     <div>
-                      <h5 className="font-semibold">Earn Money</h5>
-                      <p className="text-gray-600">Get paid instantly after delivery</p>
+                      <h5 className="font-semibold">Deliver and Confirm</h5>
+                      <p className="text-gray-600">Enter the recipient&apos;s code to finish the job</p>
                     </div>
                   </div>
                 </div>
@@ -174,7 +174,7 @@ export default function HomePage() {
           <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
             <h3 className="text-4xl font-bold mb-6">Ready to Get Started?</h3>
             <p className="text-xl mb-8">
-              Join thousands of satisfied customers and drivers using KadaDispatch
+              Create an account, or try the demo from the sign-in page
             </p>
             <Link href="/auth/signup">
               <Button size="lg" variant="secondary" className="text-lg px-8 py-3">
@@ -192,7 +192,7 @@ export default function HomePage() {
             <span className="text-xl font-bold">KadaDispatch</span>
           </div>
           <p className="text-gray-400">
-            © 2025 KadaDispatch. All rights reserved.
+            © 2026 KadaDispatch. All rights reserved.
           </p>
         </div>
       </footer>

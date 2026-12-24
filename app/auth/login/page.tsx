@@ -1,6 +1,7 @@
 'use client';
 
 import { LoginForm } from '@/components/auth/LoginForm';
+import { DemoLogin } from '@/components/auth/DemoLogin';
 import Link from 'next/link';
 
 export default function LoginPage() {
@@ -12,13 +13,14 @@ export default function LoginPage() {
             Welcome to KadaDispatch
           </h2>
           <p className="mt-2 text-sm text-gray-600">
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link href="/auth/signup" className="font-medium text-primary hover:underline">
               Sign up
             </Link>
           </p>
         </div>
         <LoginForm />
+        <DemoLogin />
       </div>
     </div>
   );

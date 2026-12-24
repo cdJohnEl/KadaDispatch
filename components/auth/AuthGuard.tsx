@@ -1,48 +1,40 @@
 'use client';
 
-import { useAuth } from '@/hooks/useAuth';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useAuth } from '@/hooks/useAuth';
+import type { UserRole } from '@/lib/types';
 
 interface AuthGuardProps {
   children: React.ReactNode;
-  requiredRole?: 'seller' | 'driver';
+  requiredRole: UserRole;
 }
 
 export function AuthGuard({ children, requiredRole }: AuthGuardProps) {
   const { user, userData, loading } = useAuth();
   const router = useRouter();
-  const [hasCheckedAuth, setHasCheckedAuth] = useState(false);
+
+  const redirectTo = loading
+    ? null
+    : !user
+      ? '/auth/login'
+      : !userData
+        ? '/auth/signup'
+        : userData.role !== requiredRole
+          ? `/${userData.role}`
+          : null;
 
   useEffect(() => {
-    if (!loading && !hasCheckedAuth) {
-      setHasCheckedAuth(true);
-      
-      if (!user) {
-        router.push('/auth/login');
-        return;
-      }
+    if (redirectTo) router.replace(redirectTo);
+  }, [redirectTo, router]);
 
-      if (requiredRole && userData && userData.role !== requiredRole) {
-        router.push('/auth/login');
-        return;
-      }
-    }
-  }, [user, userData, loading, requiredRole, router, hasCheckedAuth]);
-
-  // Show loading spinner while authentication is being determined
-  if (loading || !hasCheckedAuth) {
+  if (loading || redirectTo) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <LoadingSpinner />
       </div>
     );
-  }
-
-  // Don't render anything if not authenticated or wrong role
-  if (!user || (requiredRole && userData?.role !== requiredRole)) {
-    return null;
   }
 
   return <>{children}</>;

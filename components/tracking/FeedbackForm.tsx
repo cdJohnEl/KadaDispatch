@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { addDeliveryFeedback } from '@/lib/firestore';
+import { sendFeedback } from '@/lib/api';
+import { errorMessage } from '@/lib/format';
 import { Star } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface FeedbackFormProps {
-  deliveryId: string;
-  onSubmit?: () => void;
+  token: string;
 }
 
-export function FeedbackForm({ deliveryId, onSubmit }: FeedbackFormProps) {
+export function FeedbackForm({ token }: FeedbackFormProps) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,17 +28,12 @@ export function FeedbackForm({ deliveryId, onSubmit }: FeedbackFormProps) {
 
     setLoading(true);
     try {
-      await addDeliveryFeedback(deliveryId, {
-        rating,
-        comment,
-        givenBy: 'customer'
-      });
+      await sendFeedback(token, { rating, comment });
       
       setSubmitted(true);
       toast.success('Thank you for your feedback!');
-      onSubmit?.();
     } catch (error) {
-      toast.error('Failed to submit feedback');
+      toast.error(errorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -71,6 +66,7 @@ export function FeedbackForm({ deliveryId, onSubmit }: FeedbackFormProps) {
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
+                  aria-label={`${star} out of 5`}
                   type="button"
                   onClick={() => setRating(star)}
                   className={`p-1 rounded ${

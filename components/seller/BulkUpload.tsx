@@ -1,34 +1,42 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { createBulkDeliveries } from '@/lib/firestore';
-import { useAuth } from '@/hooks/useAuth';
-import { BulkDelivery } from '@/lib/types';
+import { createBulkDeliveries } from '@/lib/api';
+import { errorMessage, naira } from '@/lib/format';
+import { quote } from '@/lib/pricing';
+import { deliverySchema, MAX_BULK, type DeliveryInput } from '@/lib/schemas';
 import { Upload, Download, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
 
 export function BulkUpload() {
-  const { userData } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<BulkDelivery[]>([]);
+  const [preview, setPreview] = useState<DeliveryInput[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const downloadTemplate = () => {
     const template = [
       {
-        pickupAddress: '123 Main St, Lagos',
-        dropoffAddress: '456 Oak Ave, Abuja',
+        pickupAddress: '1 Example Street',
+        pickupArea: 'Yaba',
+        pickupState: 'Lagos',
+        dropoffAddress: '2 Example Avenue',
+        dropoffArea: 'Wuse',
+        dropoffState: 'FCT Abuja',
+        recipientName: 'Example Name',
+        recipientPhone: '08000000000',
         itemName: 'Electronics Package',
         itemSize: 'medium',
         itemWeight: 2.5,
         fragile: true,
-        paymentType: 'prepaid'
+        feePaidBy: 'seller',
+        goodsAmount: 0
       }
     ];
 
@@ -45,28 +53,36 @@ export function BulkUpload() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
-      setFile(selectedFile);
       parseFile(selectedFile);
     }
   };
 
   const parseFile = (file: File) => {
-    Papa.parse(file, {
+    setPreview([]);
+    setErrors([]);
+    Papa.parse<Record<string, string>>(file, {
       header: true,
-      complete: (results) => {
-        const deliveries = results.data
-          .filter((row: any) => row.pickupAddress && row.dropoffAddress)
-          .map((row: any) => ({
-            pickupAddress: row.pickupAddress,
-            dropoffAddress: row.dropoffAddress,
-            itemName: row.itemName,
-            itemSize: row.itemSize || 'medium',
-            itemWeight: parseFloat(row.itemWeight) || 1,
-            fragile: row.fragile === 'true' || row.fragile === true,
-            paymentType: row.paymentType === 'cod' ? 'cod' : 'prepaid'
-          })) as BulkDelivery[];
-        
-        setPreview(deliveries);
+      skipEmptyLines: true,
+      complete: ({ data }) => {
+        if (data.length === 0) return setErrors(['That file has no rows']);
+        if (data.length > MAX_BULK) return setErrors([`Upload at most ${MAX_BULK} deliveries at a time`]);
+
+        const rows = data.map((row) =>
+          deliverySchema.safeParse({
+            ...row,
+            itemSize: row.itemSize?.trim().toLowerCase(),
+            itemWeight: row.itemWeight?.trim() ? Number(row.itemWeight) : undefined,
+            fragile: row.fragile?.trim().toLowerCase() === 'true',
+            feePaidBy: row.feePaidBy?.trim().toLowerCase(),
+            goodsAmount: Number(row.goodsAmount || 0)
+          })
+        );
+        const problems = rows.flatMap((row, index) =>
+          row.success ? [] : [`Row ${index + 1}: ${row.error.issues[0].message}`]
+        );
+        // All or nothing, so nobody has to work out which rows were created.
+        if (problems.length) return setErrors(problems);
+        setPreview(rows.flatMap((row) => (row.success ? [row.data] : [])));
       },
       error: (error) => {
         toast.error('Error parsing file: ' + error.message);
@@ -75,20 +91,28 @@ export function BulkUpload() {
   };
 
   const handleUpload = async () => {
-    if (!userData || !preview.length) return;
-
     setLoading(true);
     try {
-      const deliveryIds = await createBulkDeliveries(userData.uid, userData.name, preview);
-      toast.success(`Successfully created ${deliveryIds.length} delivery requests!`);
-      setFile(null);
+      const { ids } = await createBulkDeliveries(preview);
+      toast.success(`Successfully created ${ids.length} delivery requests!`);
       setPreview([]);
+      if (inputRef.current) inputRef.current.value = '';
     } catch (error) {
-      toast.error('Failed to create bulk deliveries');
+      toast.error(errorMessage(error));
     } finally {
       setLoading(false);
     }
   };
+
+  const feeOf = (delivery: DeliveryInput) =>
+    quote({
+      fromState: delivery.pickupState,
+      toState: delivery.dropoffState,
+      weight: delivery.itemWeight,
+      fragile: delivery.fragile,
+      feePaidBy: delivery.feePaidBy,
+      goodsAmount: delivery.goodsAmount
+    }).fee;
 
   return (
     <Card>
@@ -118,10 +142,25 @@ export function BulkUpload() {
           <Input
             id="csv-file"
             type="file"
-            accept=".csv,.xlsx,.xls"
+            accept=".csv"
+            ref={inputRef}
             onChange={handleFileChange}
           />
         </div>
+
+        {errors.length > 0 && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              <p className="font-medium">Nothing was uploaded. Please fix these rows and try again:</p>
+              <ul className="list-disc pl-5">
+                {errors.slice(0, 10).map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+              {errors.length > 10 && <p>... and {errors.length - 10} more</p>}
+            </AlertDescription>
+          </Alert>
+        )}
 
         {preview.length > 0 && (
           <div className="space-y-4">
@@ -133,20 +172,20 @@ export function BulkUpload() {
                     <th className="p-2 text-left">Item</th>
                     <th className="p-2 text-left">From</th>
                     <th className="p-2 text-left">To</th>
-                    <th className="p-2 text-left">Size</th>
+                    <th className="p-2 text-left">Recipient</th>
                     <th className="p-2 text-left">Weight</th>
-                    <th className="p-2 text-left">Payment</th>
+                    <th className="p-2 text-left">Fee</th>
                   </tr>
                 </thead>
                 <tbody>
                   {preview.slice(0, 10).map((delivery, index) => (
                     <tr key={index} className="border-t">
                       <td className="p-2">{delivery.itemName}</td>
-                      <td className="p-2 truncate max-w-32">{delivery.pickupAddress}</td>
-                      <td className="p-2 truncate max-w-32">{delivery.dropoffAddress}</td>
-                      <td className="p-2">{delivery.itemSize}</td>
+                      <td className="p-2">{delivery.pickupArea}, {delivery.pickupState}</td>
+                      <td className="p-2">{delivery.dropoffArea}, {delivery.dropoffState}</td>
+                      <td className="p-2">{delivery.recipientName}</td>
                       <td className="p-2">{delivery.itemWeight}kg</td>
-                      <td className="p-2">{delivery.paymentType}</td>
+                      <td className="p-2">{naira(feeOf(delivery))}</td>
                     </tr>
                   ))}
                 </tbody>

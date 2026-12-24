@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getDriverEarnings } from '@/lib/firestore';
 import { useAuth } from '@/hooks/useAuth';
+import { naira } from '@/lib/format';
 import { DriverEarnings } from '@/lib/types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { DollarSign, TrendingUp, Calendar, Wallet } from 'lucide-react';
-
-const COLORS = ['#0088FE', '#00C49F'];
 
 export function EarningsDashboard() {
   const { userData } = useAuth();
@@ -58,8 +57,8 @@ export function EarningsDashboard() {
   ];
 
   const paymentData = [
-    { name: 'COD', value: earnings.codEarnings, color: '#0088FE' },
-    { name: 'Prepaid', value: earnings.prepaidEarnings, color: '#00C49F' }
+    { name: 'Paid by recipients', value: earnings.fromRecipients, color: '#0088FE' },
+    { name: 'Paid by sellers', value: earnings.fromSellers, color: '#00C49F' }
   ];
 
   return (
@@ -68,11 +67,11 @@ export function EarningsDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today's Earnings</CardTitle>
+            <CardTitle className="text-sm font-medium">Today&apos;s Earnings</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₦{earnings.daily.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{naira(earnings.daily)}</div>
           </CardContent>
         </Card>
 
@@ -82,7 +81,7 @@ export function EarningsDashboard() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₦{earnings.weekly.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{naira(earnings.weekly)}</div>
           </CardContent>
         </Card>
 
@@ -92,7 +91,7 @@ export function EarningsDashboard() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₦{earnings.monthly.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{naira(earnings.monthly)}</div>
           </CardContent>
         </Card>
 
@@ -102,7 +101,7 @@ export function EarningsDashboard() {
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₦{earnings.totalEarnings.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{naira(earnings.total)}</div>
           </CardContent>
         </Card>
       </div>
@@ -111,7 +110,7 @@ export function EarningsDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Earnings Timeline</CardTitle>
+            <CardTitle>Delivery Fees</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
@@ -128,7 +127,7 @@ export function EarningsDashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Payment Types</CardTitle>
+            <CardTitle>Who Paid</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
@@ -138,7 +137,7 @@ export function EarningsDashboard() {
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  label={({ name, percent }) => (percent ? `${name} ${(percent * 100).toFixed(0)}%` : '')}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"

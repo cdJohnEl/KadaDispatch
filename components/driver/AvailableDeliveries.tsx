@@ -1,64 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Package } from 'lucide-react';
+import { ActionButton } from '@/components/delivery/ActionButton';
+import { Addresses } from '@/components/delivery/Addresses';
 import { Badge } from '@/components/ui/badge';
-import { getAvailableDeliveries, assignDelivery } from '@/lib/firestore';
-import { useAuth } from '@/hooks/useAuth';
-import { Delivery } from '@/lib/types';
-import { MapPin, Package, DollarSign } from 'lucide-react';
-import { toast } from 'sonner';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { listenToJobs } from '@/lib/firestore';
+import { naira } from '@/lib/format';
+import type { Job } from '@/lib/types';
 
 export function AvailableDeliveries() {
-  const { userData } = useAuth();
-  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
-  const [accepting, setAccepting] = useState<string>('');
-  const [error, setError] = useState<string>('');
+  const [jobs, setJobs] = useState<Job[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    try {
-      const unsubscribe = getAvailableDeliveries((newDeliveries) => {
-        setDeliveries(newDeliveries);
-        setError(''); // Clear any previous errors
-      });
-      return unsubscribe;
-    } catch (err) {
-      console.error('Error setting up available deliveries listener:', err);
-      setError('Failed to load available deliveries. Please refresh the page.');
-    }
-  }, []);
-
-  const handleAcceptDelivery = async (delivery: Delivery) => {
-    if (!userData) return;
-
-    setAccepting(delivery.id);
-    try {
-      await assignDelivery(delivery.id, userData.uid, userData.name, userData.phone);
-      toast.success('Delivery accepted! Check your active deliveries.');
-    } catch (error) {
-      console.error('Error accepting delivery:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      toast.error(`Failed to accept delivery: ${errorMessage}`);
-    } finally {
-      setAccepting('');
-    }
-  };
-
-  if (error) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Available Deliveries</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-8 text-red-500">
-            {error}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  useEffect(() => listenToJobs(setJobs, () => setFailed(true)), []);
 
   return (
     <Card>
@@ -66,68 +22,52 @@ export function AvailableDeliveries() {
         <CardTitle>Available Deliveries</CardTitle>
       </CardHeader>
       <CardContent>
-        {deliveries.length === 0 ? (
+        {failed || !jobs?.length ? (
           <div className="text-center py-8 text-muted-foreground">
-            No available deliveries at the moment
+            {failed
+              ? 'Available deliveries could not be loaded. Please refresh the page.'
+              : jobs
+                ? 'No available deliveries at the moment'
+                : 'Loading...'}
           </div>
         ) : (
           <div className="space-y-4">
-            {deliveries.map(delivery => (
-              <Card key={delivery.id} className="border-l-4 border-l-blue-500">
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-start mb-3">
+            {jobs.map((job) => (
+              <Card key={job.id} className="border-l-4 border-l-blue-500">
+                <CardContent className="p-4 space-y-4">
+                  <div className="flex justify-between items-start">
                     <div>
-                      <h3 className="font-semibold text-lg">{delivery.itemDetails.name}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        From: {delivery.sellerName}
-                      </p>
+                      <h3 className="font-semibold text-lg">{job.itemDetails.name}</h3>
+                      <p className="text-sm text-muted-foreground">From: {job.sellerName}</p>
                     </div>
-                    <Badge variant="outline" className="flex items-center gap-1">
-                      <DollarSign className="h-3 w-3" />
-                      ₦{delivery.fee}
-                    </Badge>
+                    <Badge variant="outline">{naira(job.fee)}</Badge>
                   </div>
 
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-start gap-2 text-sm">
-                      <MapPin className="h-4 w-4 mt-0.5 text-green-600" />
-                      <div>
-                        <div className="font-medium">Pickup</div>
-                        <div className="text-muted-foreground">{delivery.pickupAddress}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2 text-sm">
-                      <MapPin className="h-4 w-4 mt-0.5 text-red-600" />
-                      <div>
-                        <div className="font-medium">Drop-off</div>
-                        <div className="text-muted-foreground">{delivery.dropoffAddress}</div>
-                      </div>
-                    </div>
-                  </div>
+                  <Addresses
+                    pickup={`${job.pickup.area}, ${job.pickup.state}`}
+                    dropoff={`${job.dropoff.area}, ${job.dropoff.state}`}
+                  />
 
-                  <div className="flex items-center gap-2 mb-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
                     <Package className="h-4 w-4" />
-                    <span>{delivery.itemDetails.size} • {delivery.itemDetails.weight}kg</span>
-                    {delivery.itemDetails.fragile && (
-                      <Badge variant="destructive" className="text-xs">Fragile</Badge>
-                    )}
-                    <Badge variant={delivery.paymentType === 'cod' ? 'default' : 'secondary'}>
-                      {delivery.paymentType === 'cod' ? 'COD' : 'Prepaid'}
+                    <span>
+                      {job.itemDetails.size} • {job.itemDetails.weight}kg
+                    </span>
+                    {job.itemDetails.fragile && <Badge variant="destructive">Fragile</Badge>}
+                    <Badge variant="secondary">
+                      Fee paid by {job.feePaidBy === 'seller' ? 'seller at pickup' : 'recipient at the door'}
                     </Badge>
+                    {job.goodsAmount > 0 && <Badge>Collect {naira(job.goodsAmount)} for the seller</Badge>}
                   </div>
 
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={() => handleAcceptDelivery(delivery)}
-                      disabled={accepting === delivery.id}
-                      className="flex-1"
-                    >
-                      {accepting === delivery.id ? 'Accepting...' : 'Accept Delivery'}
-                    </Button>
-                    <Button variant="outline">
-                      View Details
-                    </Button>
-                  </div>
+                  <ActionButton
+                    className="w-full"
+                    deliveryId={job.id}
+                    action={() => ({ action: 'accept' })}
+                    success="Delivery accepted. Find it under My Deliveries."
+                  >
+                    Accept Delivery
+                  </ActionButton>
                 </CardContent>
               </Card>
             ))}

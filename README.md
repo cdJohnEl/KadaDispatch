@@ -1,300 +1,74 @@
 # 🚚 KadaDispatch
 
-**KadaDispatch** is a modern delivery management platform that seamlessly connects sellers with verified drivers for fast, secure, and affordable intra and inter-state deliveries.
+A delivery app for sellers and dispatch riders in Nigeria. Sellers post deliveries, approved drivers accept them, and the recipient follows along from a link and confirms the handover with a code.
 
-[![Next.js](https://img.shields.io/badge/Next.js-14.2-black?style=flat&logo=next.js)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.2-blue?style=flat&logo=typescript)](https://www.typescriptlang.org/)
-[![Firebase](https://img.shields.io/badge/Firebase-12.3-orange?style=flat&logo=firebase)](https://firebase.google.com/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.3-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
+This is a **portfolio project**. It is not a running delivery business, and it takes no payments.
 
----
+## What it does
 
-## ✨ Features
+**Sellers**
+- Create deliveries one at a time or from a CSV file, priced by zone
+- Share a tracking link on WhatsApp
+- Record cash collected at the door, and confirm when the driver hands it over
+- Cancel, confirm returns, and raise disputes
 
-### 👥 Multi-Role System
-- **Sellers**: Create and manage delivery requests, track packages in real-time
-- **Drivers**: Accept deliveries, update status, earn money with instant wallet credits
-- **Admin**: Manage users, verify drivers, oversee platform operations
+**Drivers** (once an admin has approved them)
+- See open jobs by area. Street addresses and phone numbers appear only after accepting
+- Move a delivery from pickup to doorstep, or give it back, or report that it failed
+- Finish with the recipient's 6-digit code, plus an optional photo or signature
 
-### 📦 Delivery Management
-- **Real-time Tracking**: Live location updates during active deliveries
-- **Dynamic Fee Calculation**: Based on distance, weight, and item fragility
-- **Flexible Payment**: Support for prepaid and Cash-on-Delivery (COD)
-- **Proof of Delivery**: Digital signatures and photo verification
-- **Bulk Upload**: CSV import for multiple deliveries
+**Recipients**
+- Open the tracking link without an account
+- See progress, the driver's last location, the exact cash to pay, and their delivery code
 
-### 💰 Financial Features
-- **Driver Wallet System**: Automatic earnings credit upon delivery completion
-- **Transaction History**: Detailed records of all wallet activities
-- **COD Settlement**: Secure handling of cash-on-delivery payments
+**Admins**
+- Approve drivers and resolve disputes
 
-### 🔐 Security & Verification
-- **Driver KYC**: ID card, license, and photo verification
-- **Secure Authentication**: Firebase Authentication with role-based access
-- **Firestore Security Rules**: Comprehensive data protection
+## How it is protected
 
-### 📊 Analytics & Insights
-- **Seller Dashboard**: Track spending, delivery statistics, and performance
-- **Driver Earnings**: Daily, weekly, and monthly earnings breakdown
-- **Rating System**: Feedback mechanism for quality assurance
+The first version let any signed-in user make themselves an admin, edit wallets and change anyone's delivery. The fixes, and the tests that replay those attacks, are in this repository.
 
-### 💬 Communication
-- **In-app Chat**: Real-time messaging between sellers and drivers
-- **Delivery Notifications**: Status updates and alerts
+- **Browsers can only read.** `firestore.rules` limits each person to their own records. The one thing a browser may write is a driver's own online switch.
+- **The server makes every change.** The routes in `app/api` check who is asking, set the price, and use transactions, so two drivers cannot take the same job.
+- **The driver never sees the code.** It is stored apart from the delivery, and five wrong tries lock it for 15 minutes.
+- `tests/` runs the attacks and the whole delivery flow against the Firebase emulators.
 
----
+## Stack
 
-## 🛠️ Tech Stack
+Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, Firebase Authentication, Cloud Firestore, Zod, Vitest.
 
-### Frontend
-- **Framework**: [Next.js 14](https://nextjs.org/) (App Router)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: [TailwindCSS](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/)
-- **Icons**: [Lucide React](https://lucide.dev/)
-- **Forms**: [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/)
-- **State Management**: React Hooks + Firebase Hooks
+## Run it locally
 
-### Backend & Database
-- **Authentication**: [Firebase Auth](https://firebase.google.com/docs/auth)
-- **Database**: [Cloud Firestore](https://firebase.google.com/docs/firestore)
-- **Storage**: [Firebase Storage](https://firebase.google.com/docs/storage)
-- **Real-time Updates**: Firestore Real-time Listeners
+You need Node.js 20.9 or newer.
 
-### Maps & Location
-- **Maps**: Google Maps API
-- **Geolocation**: Browser Geolocation API
-- **Distance Calculation**: Custom implementation
+1. Install the packages: `npm install`
+2. In the [Firebase console](https://console.firebase.google.com/), create a project, turn on Authentication with Email/Password, and create a Firestore database.
+3. Copy `.env.example` to `.env.local` and fill it in.
+4. Publish the rules and indexes: `npx firebase-tools deploy --only firestore --project YOUR_PROJECT_ID`
+5. Start it: `npm run dev`
 
-### UI Components
-- **Component Library**: [Radix UI](https://www.radix-ui.com/)
-- **Charts**: [Recharts](https://recharts.org/)
-- **Notifications**: [Sonner](https://sonner.emilkowal.ski/)
-- **Date Handling**: [date-fns](https://date-fns.org/)
+**To make an admin:** sign up normally, then change `role` to `admin` on your document in the `users` collection in the Firebase console. There is no way to do it from the app.
 
----
+**To change prices:** edit `PRICES` in `lib/pricing.ts`. The current figures are examples.
 
-## 🚀 Getting Started
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Check types |
+| `npm test` | Run the tests in the Firebase emulators (needs Java 11 or newer) |
 
-### Prerequisites
-- **Node.js** 18.x or higher
-- **npm** or **yarn**
-- **Firebase Project** with Firestore, Auth, and Storage enabled
-- **Google Maps API Key**
+## Before using it for real deliveries
 
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/kadav2.git
-   cd kadav2
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Set up environment variables**
-   
-   Create a `.env.local` file in the root directory:
-   ```env
-   NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
-   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_auth_domain
-   NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_storage_bucket
-   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-   NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
-   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_key
-   ```
-
-4. **Set up Firebase**
-   
-   - Create a Firebase project at [Firebase Console](https://console.firebase.google.com/)
-   - Enable Authentication (Email/Password)
-   - Create a Firestore database
-   - Enable Firebase Storage
-   - Deploy Firestore security rules:
-     ```bash
-     firebase deploy --only firestore:rules
-     ```
-   - Deploy Firestore indexes:
-     ```bash
-     firebase deploy --only firestore:indexes
-     ```
-
-5. **Run the development server**
-   ```bash
-   npm run dev
-   ```
-
-6. **Open your browser**
-   
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
----
-
-## 📁 Project Structure
-
-```
-kadav2/
-├── app/                      # Next.js App Router pages
-│   ├── admin/               # Admin dashboard
-│   ├── auth/                # Authentication pages
-│   ├── driver/              # Driver dashboard
-│   ├── seller/              # Seller dashboard
-│   ├── track/               # Public tracking page
-│   ├── layout.tsx           # Root layout
-│   └── page.tsx             # Landing page
-├── components/              # React components
-│   ├── auth/               # Authentication components
-│   ├── driver/             # Driver-specific components
-│   ├── seller/             # Seller-specific components
-│   ├── tracking/           # Tracking components
-│   └── ui/                 # Reusable UI components (shadcn)
-├── hooks/                   # Custom React hooks
-│   ├── useAuth.ts          # Authentication hook
-│   ├── useGeolocation.ts   # Geolocation hook
-│   └── useDriverOnlineStatus.ts
-├── lib/                     # Utility libraries
-│   ├── firebase.ts         # Firebase configuration
-│   ├── firestore.ts        # Firestore helper functions
-│   ├── types.ts            # TypeScript type definitions
-│   ├── utils.ts            # Utility functions
-│   └── wallet.ts           # Wallet management
-├── firestore.rules          # Firestore security rules
-├── firestore.indexes.json   # Firestore indexes
-├── storage.rules            # Storage security rules
-└── package.json
-```
-
----
-
-## 🎯 Usage
-
-### For Sellers
-
-1. **Sign Up** as a seller
-2. **Create a Delivery Request**
-   - Enter pickup and drop-off addresses
-   - Specify item details (name, size, weight, fragility)
-   - Choose payment type (Prepaid or COD)
-3. **Wait for Driver Assignment**
-4. **Track Delivery** in real-time
-5. **Confirm Delivery** and provide feedback
-
-### For Drivers
-
-1. **Sign Up** as a driver
-2. **Complete KYC Verification**
-   - Upload ID card
-   - Upload driver's license
-   - Upload profile photo
-3. **Go Online** to receive delivery requests
-4. **Accept Deliveries** that match your schedule
-5. **Update Delivery Status** (Picked Up → In Transit → Delivered)
-6. **Collect Proof of Delivery** (signature or photo)
-7. **Earn Money** - automatically credited to your wallet
-
-### For Admins
-
-1. **Access Admin Dashboard**
-2. **Verify Driver KYC** submissions
-3. **Monitor Platform Activity**
-4. **Manage Users** and resolve issues
-
----
-
-## 🔧 Available Scripts
-
-```bash
-# Development
-npm run dev          # Start development server
-
-# Production
-npm run build        # Build for production
-npm start            # Start production server
-
-# Code Quality
-npm run lint         # Run ESLint
-npm run typecheck    # TypeScript type checking
-```
-
----
-
-## 🔐 Security
-
-- **Firestore Security Rules**: Implemented to protect user data
-- **Role-based Access Control**: Ensures users only access authorized resources
-- **Environment Variables**: Sensitive keys stored securely
-- **Driver Verification**: KYC process for driver authentication
-- **Secure File Upload**: Validated and restricted file types
-
----
-
-## 📊 Key Features Breakdown
-
-### Dynamic Delivery Fee Calculation
-```typescript
-Base Fee: ₦1000
-+ Distance-based charge
-+ Weight multiplier
-+ Fragility premium (if applicable)
-```
-
-### Real-time Location Tracking
-- Tracks driver location only during active deliveries
-- Updates every 30 seconds
-- Displays route on Google Maps
-
-### Wallet System
-- Automatic credit on delivery completion
-- Transaction history with filtering
-- Support for deposits, withdrawals, and COD settlements
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
----
+These are not built, and would be needed first: a payment provider, identity checks for drivers, a privacy policy with data deletion, insurance, sign-up rate limits, and any courier licence that applies.
 
 ## 📝 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
+This project is licensed under the MIT License.
 
 ## 👨‍💻 Author
 
-**Your Name**
+**cdJohnEl**
 - GitHub: [@cdJohnEl](https://github.com/cdJohnEl)
 - Email: easykelchimdikejohn@gmail.com
-
----
-
-## 🙏 Acknowledgments
-
-- [Next.js](https://nextjs.org/) - The React Framework
-- [Firebase](https://firebase.google.com/) - Backend infrastructure
-- [shadcn/ui](https://ui.shadcn.com/) - Beautiful UI components
-- [Radix UI](https://www.radix-ui.com/) - Accessible component primitives
-- [Lucide](https://lucide.dev/) - Icon library
-
----
-
-<!-- ## 📞 Support
-
-For support, email support@kadadispatch.com or join our Slack channel. -->
-
----
-
-<div align="center">
-  <strong>Built with ❤️ for efficient delivery management</strong>
-</div>

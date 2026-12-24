@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getSellerAnalytics } from '@/lib/firestore';
 import { useAuth } from '@/hooks/useAuth';
+import { naira } from '@/lib/format';
 import { Analytics } from '@/lib/types';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Package, DollarSign, TrendingUp, Star } from 'lucide-react';
-
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
 export function AnalyticsDashboard() {
   const { userData } = useAuth();
@@ -51,14 +50,10 @@ export function AnalyticsDashboard() {
 
   if (!analytics) return null;
 
-  const paymentData = [
-    { name: 'Prepaid', value: analytics.prepaidDeliveries, color: '#0088FE' },
-    { name: 'COD', value: analytics.codDeliveries, color: '#00C49F' }
-  ];
-
-  const statusData = [
-    { name: 'Completed', value: analytics.completedDeliveries },
-    { name: 'Pending', value: analytics.pendingDeliveries }
+  const statusShare = [
+    { name: 'Delivered', value: analytics.completedDeliveries, color: '#00C49F' },
+    { name: 'Active', value: analytics.activeDeliveries, color: '#0088FE' },
+    { name: 'Unsuccessful', value: analytics.unsuccessfulDeliveries, color: '#FF8042' }
   ];
 
   return (
@@ -77,11 +72,11 @@ export function AnalyticsDashboard() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Spent</CardTitle>
+            <CardTitle className="text-sm font-medium">Delivery Fees</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₦{analytics.totalSpent.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{naira(analytics.totalFees)}</div>
           </CardContent>
         </Card>
 
@@ -116,22 +111,22 @@ export function AnalyticsDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Payment Methods</CardTitle>
+            <CardTitle>Delivery Results</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie
-                  data={paymentData}
+                  data={statusShare}
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  label={({ name, percent }) => (percent ? `${name} ${(percent * 100).toFixed(0)}%` : '')}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
                 >
-                  {paymentData.map((entry, index) => (
+                  {statusShare.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
@@ -143,18 +138,13 @@ export function AnalyticsDashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Delivery Status</CardTitle>
+            <CardTitle>Cash Still Owed to You</CardTitle>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={statusData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" fill="#8884d8" />
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="text-4xl font-bold">{naira(analytics.cashOwed)}</div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Collected at the door for your goods, and not yet confirmed as received by you.
+            </p>
           </CardContent>
         </Card>
       </div>

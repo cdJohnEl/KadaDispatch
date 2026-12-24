@@ -1,254 +1,218 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { Navigation, Phone } from 'lucide-react';
+import { ActionButton } from '@/components/delivery/ActionButton';
+import { Addresses } from '@/components/delivery/Addresses';
+import { DisputeNotice } from '@/components/delivery/DisputeNotice';
 import { Badge } from '@/components/ui/badge';
-import { ProofOfDelivery } from './ProofOfDelivery';
-import { getUserDeliveries, updateDeliveryStatus } from '@/lib/firestore';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
+import { useDeliveries } from '@/hooks/useDeliveries';
 import { useGeolocation } from '@/hooks/useGeolocation';
-import { Delivery } from '@/lib/types';
-import { MapPin, Package, Navigation } from 'lucide-react';
-import { toast } from 'sonner';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { sendLocation } from '@/lib/api';
+import { fullAddress, mapsUrl, naira, STATUS_COLORS, STATUS_LABELS, telUrl } from '@/lib/format';
+import type { Delivery } from '@/lib/types';
+import { CompleteDelivery } from './CompleteDelivery';
 
-const nextStatusMap = {
-  assigned: 'picked_up',
-  picked_up: 'in_transit',
-  in_transit: 'delivered'
+const MOVING = ['assigned', 'picked_up', 'in_transit'];
+
+const reportLocation = (position: { lat: number; lng: number }) => {
+  sendLocation(position).catch((error) => console.error('Error updating location:', error));
 };
 
-const statusLabels = {
-  assigned: 'Arrive at Pickup',
-  picked_up: 'Start Journey',
-  in_transit: 'Mark Delivered'
-};
+function Contact({ label, name, phone }: { label: string; name: string; phone: string }) {
+  return (
+    <div className="flex items-center justify-between text-sm">
+      <span>
+        {label}: {name}
+      </span>
+      <Button asChild variant="outline" size="sm">
+        <a href={telUrl(phone)}>
+          <Phone className="h-4 w-4 mr-2" />
+          Call
+        </a>
+      </Button>
+    </div>
+  );
+}
+
+function ActiveCard({ delivery, onFinish }: { delivery: Delivery; onFinish: () => void }) {
+  const { id, status, cash } = delivery;
+  const destination = fullAddress(status === 'assigned' ? delivery.pickup : delivery.dropoff);
+
+  return (
+    <Card className="border-l-4 border-l-green-500">
+      <CardContent className="p-4 space-y-4">
+        <div className="flex justify-between items-start">
+          <div>
+            <h3 className="font-semibold text-lg">{delivery.itemDetails.name}</h3>
+            <Badge className={STATUS_COLORS[status]}>{STATUS_LABELS[status]}</Badge>
+          </div>
+          <Badge variant="outline">{naira(delivery.fee)}</Badge>
+        </div>
+
+        <Addresses pickup={fullAddress(delivery.pickup)} dropoff={fullAddress(delivery.dropoff)} />
+        <Contact label="Seller" name={delivery.sellerName} phone={delivery.sellerPhone} />
+        <Contact label="Recipient" name={delivery.recipientName} phone={delivery.recipientPhone} />
+
+        {MOVING.includes(status) && (
+          <div className="bg-yellow-50 p-3 rounded-lg text-sm text-yellow-900">
+            {delivery.feePaidBy === 'seller' && <p>The seller pays you {naira(delivery.fee)} at pickup.</p>}
+            {cash.amountDue > 0 && <p>Collect {naira(cash.amountDue)} from the recipient at the door.</p>}
+            {cash.goodsAmount > 0 && <p>{naira(cash.goodsAmount)} of that belongs to the seller.</p>}
+          </div>
+        )}
+        {status === 'failed' && (
+          <p className="text-sm">Take the parcel back to the seller. They will confirm when they have it.</p>
+        )}
+        <DisputeNotice dispute={delivery.dispute} />
+
+        <div className="flex flex-wrap gap-2">
+          {status === 'assigned' && (
+            <ActionButton deliveryId={id} action={() => ({ action: 'pick_up' })} success="Marked as picked up">
+              I have the parcel
+            </ActionButton>
+          )}
+          {status === 'picked_up' && (
+            <ActionButton deliveryId={id} action={() => ({ action: 'start' })} success="On the way">
+              Start journey
+            </ActionButton>
+          )}
+          {status === 'in_transit' && <Button onClick={onFinish}>Deliver parcel</Button>}
+          {MOVING.includes(status) && (
+            <Button asChild variant="outline">
+              <a href={mapsUrl(destination)} target="_blank" rel="noreferrer">
+                <Navigation className="h-4 w-4 mr-2" />
+                Directions
+              </a>
+            </Button>
+          )}
+          {status === 'assigned' && (
+            <ActionButton
+              variant="outline"
+              deliveryId={id}
+              action={() => ({ action: 'release' })}
+              success="Delivery given back"
+              confirm="Give this delivery back so another driver can take it?"
+            >
+              I can&apos;t do this one
+            </ActionButton>
+          )}
+          {(status === 'picked_up' || status === 'in_transit') && (
+            <ActionButton
+              variant="outline"
+              deliveryId={id}
+              action={(reason) => ({ action: 'fail', reason })}
+              success="The seller has been told"
+              ask="Why could it not be delivered?"
+            >
+              Could not deliver
+            </ActionButton>
+          )}
+          {!delivery.dispute?.open && (
+            <ActionButton
+              variant="outline"
+              deliveryId={id}
+              action={(reason) => ({ action: 'dispute', reason })}
+              success="Dispute sent to the admin"
+              ask="What went wrong?"
+            >
+              Report a problem
+            </ActionButton>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CashToHandOver({ deliveries }: { deliveries: Delivery[] }) {
+  if (!deliveries.length) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Cash to hand over</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {deliveries.map((delivery) => (
+          <div key={delivery.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+            <div className="text-sm">
+              <div className="font-medium">
+                {naira(delivery.cash.goodsAmount)} to {delivery.sellerName}
+              </div>
+              <div className="text-muted-foreground">{delivery.itemDetails.name}</div>
+            </div>
+            {delivery.cash.remittedAt ? (
+              <span className="text-sm text-muted-foreground">Waiting for the seller to confirm</span>
+            ) : (
+              <ActionButton
+                size="sm"
+                deliveryId={delivery.id}
+                action={() => ({ action: 'remit' })}
+                success="The seller has been asked to confirm"
+                confirm={`Have you given ${naira(delivery.cash.goodsAmount)} to ${delivery.sellerName}?`}
+              >
+                I have handed it over
+              </ActionButton>
+            )}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
 
 export function ActiveDeliveries() {
-  const { userData } = useAuth();
-  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
-  const [updating, setUpdating] = useState<string>('');
-  const [showPOD, setShowPOD] = useState<string>('');
-  const [error, setError] = useState<string>('');
+  const { user } = useAuth();
+  const { deliveries, loading, failed } = useDeliveries(user?.uid, 'driver');
+  const [finishing, setFinishing] = useState('');
 
-  // Use ref to store delivery IDs to avoid infinite loop
-  const deliveryIdsRef = useRef<string[]>([]);
+  const active = deliveries.filter((d) => MOVING.includes(d.status) || d.status === 'failed');
+  const owed = deliveries.filter(
+    (d) => d.status === 'delivered' && d.cash.goodsAmount > 0 && !d.cash.confirmedAt
+  );
 
-  // Update ref when deliveries change
-  useEffect(() => {
-    deliveryIdsRef.current = deliveries.map(d => d.id);
-  }, [deliveries]);
-
-  // Track if driver has any active deliveries
-  const hasActiveDeliveries = deliveries.length > 0;
-
-  // Location tracking callback - use ref to avoid dependency on deliveries
-  const handleLocationUpdate = useCallback(async (position: { lat: number; lng: number }) => {
-    if (!userData?.uid || deliveryIdsRef.current.length === 0) return;
-
-    try {
-      // Update location for all active deliveries using ref
-      const updatePromises = deliveryIdsRef.current.map(deliveryId =>
-        updateDoc(doc(db, 'deliveries', deliveryId), {
-          currentLocation: position,
-          lastLocationUpdate: new Date()
-        })
-      );
-
-      await Promise.all(updatePromises);
-    } catch (error) {
-      console.error('Error updating location:', error);
-    }
-  }, [userData]); // Only depend on userData, not deliveries
-
-  // Enable location tracking only when there are active deliveries
-  const { location, error: locationError } = useGeolocation({
-    enabled: hasActiveDeliveries,
-    onLocationUpdate: handleLocationUpdate,
-    updateInterval: 30000 // Update every 30 seconds
+  const { error: locationError } = useGeolocation({
+    enabled: active.some((d) => MOVING.includes(d.status)),
+    onUpdate: reportLocation,
   });
 
-  useEffect(() => {
-    if (!userData?.uid) return;
-
-    try {
-      const unsubscribe = getUserDeliveries(userData.uid, 'driver', (allDeliveries) => {
-        // Show all deliveries that have been assigned to this driver and are not yet delivered
-        const activeDeliveries = allDeliveries.filter(d =>
-          d.status !== 'delivered' && d.status !== 'pending'
-        );
-        setDeliveries(activeDeliveries);
-        setError(''); // Clear any previous errors
-      });
-      return unsubscribe;
-    } catch (err) {
-      console.error('Error setting up deliveries listener:', err);
-      setError('Failed to load deliveries. Please refresh the page.');
-    }
-  }, [userData?.uid]);
-
-  const handleStatusUpdate = async (deliveryId: string, currentStatus: Delivery['status']) => {
-    setUpdating(deliveryId);
-
-    try {
-      // Get current location (mock for now)
-      const location = { lat: 6.5244, lng: 3.3792 }; // Lagos coordinates
-      const nextStatus = nextStatusMap[currentStatus as keyof typeof nextStatusMap];
-
-      if (nextStatus) {
-        if (nextStatus === 'delivered') {
-          setShowPOD(deliveryId);
-          setUpdating('');
-        } else {
-          // Add timeout to prevent infinite loading
-          const updatePromise = updateDeliveryStatus(deliveryId, nextStatus as Delivery['status'], location);
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Update timed out. Please try again.')), 10000)
-          );
-
-          await Promise.race([updatePromise, timeoutPromise]);
-          toast.success('Status updated successfully!');
-          setUpdating('');
-        }
-      }
-    } catch (error) {
-      console.error('Error updating status:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to update status';
-      toast.error(errorMessage);
-      setUpdating('');
-    }
-  };
-
-  const handlePODComplete = async (deliveryId: string) => {
-    try {
-      // First, get the delivery data to know the fee and payment type
-      const { getDeliveryById } = await import('@/lib/firestore');
-      const { addEarnings } = await import('@/lib/wallet');
-
-      const delivery = await getDeliveryById(deliveryId);
-
-      if (!delivery || !userData) {
-        toast.error('Failed to complete delivery');
-        return;
-      }
-
-      // Mark delivery as delivered
-      await updateDeliveryStatus(deliveryId, 'delivered');
-
-      // Add earnings to driver wallet
-      await addEarnings(
-        userData.uid,
-        delivery.fee,
-        deliveryId,
-        delivery.paymentType === 'cod' ? 'cod_settlement' : 'earning'
-      );
-
-      setShowPOD('');
-      toast.success(`Delivery completed! ₦${delivery.fee} added to your wallet.`);
-    } catch (error) {
-      console.error('Error completing delivery:', error);
-      toast.error('Failed to complete delivery');
-    }
-  };
-
-  if (error) {
-    return (
+  return (
+    <div className="space-y-6">
       <Card>
         <CardHeader>
           <CardTitle>Active Deliveries</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-8 text-red-500">
-            {error}
-          </div>
+          {locationError && (
+            <p className="mb-4 text-sm text-muted-foreground">
+              Your location is not being shared, so the recipient can&apos;t see how close you are.
+            </p>
+          )}
+          {active.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              {failed
+                ? 'Your deliveries could not be loaded. Please refresh the page.'
+                : loading
+                  ? 'Loading...'
+                  : 'No active deliveries'}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {active.map((delivery) =>
+                finishing === delivery.id && delivery.status === 'in_transit' ? (
+                  <CompleteDelivery key={delivery.id} delivery={delivery} onClose={() => setFinishing('')} />
+                ) : (
+                  <ActiveCard key={delivery.id} delivery={delivery} onFinish={() => setFinishing(delivery.id)} />
+                )
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
-    );
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Active Deliveries</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {deliveries.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            No active deliveries
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {deliveries.map(delivery => (
-              <div key={delivery.id}>
-                {showPOD === delivery.id ? (
-                  <ProofOfDelivery
-                    deliveryId={delivery.id}
-                    driverId={userData!.uid}
-                    onComplete={() => handlePODComplete(delivery.id)}
-                  />
-                ) : (
-                  <Card className="border-l-4 border-l-green-500">
-                    <CardContent className="p-4">
-                      <div className="flex justify-between items-start mb-3">
-                        <div>
-                          <h3 className="font-semibold text-lg">{delivery.itemDetails.name}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            From: {delivery.sellerName}
-                          </p>
-                        </div>
-                        <Badge className="bg-green-100 text-green-800">
-                          ₦{delivery.fee}
-                        </Badge>
-                      </div>
-
-                      <div className="space-y-2 mb-4">
-                        <div className="flex items-start gap-2 text-sm">
-                          <MapPin className="h-4 w-4 mt-0.5 text-green-600" />
-                          <div>
-                            <div className="font-medium">Pickup</div>
-                            <div className="text-muted-foreground">{delivery.pickupAddress}</div>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-2 text-sm">
-                          <MapPin className="h-4 w-4 mt-0.5 text-red-600" />
-                          <div>
-                            <div className="font-medium">Drop-off</div>
-                            <div className="text-muted-foreground">{delivery.dropoffAddress}</div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {delivery.paymentType === 'cod' && (
-                        <div className="bg-yellow-50 p-3 rounded-lg mb-4">
-                          <div className="flex items-center gap-2 text-yellow-800">
-                            <Package className="h-4 w-4" />
-                            <span className="font-medium">Collect ₦{delivery.fee} on delivery</span>
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="flex gap-2">
-                        <Button
-                          onClick={() => handleStatusUpdate(delivery.id, delivery.status)}
-                          disabled={updating === delivery.id}
-                          className="flex-1"
-                        >
-                          {updating === delivery.id ? 'Updating...' : statusLabels[delivery.status as keyof typeof statusLabels]}
-                        </Button>
-                        <Button variant="outline" size="icon">
-                          <Navigation className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      <CashToHandOver deliveries={owed} />
+    </div>
   );
 }
